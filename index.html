@@ -5,42 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>English Practice · Komenského 288</title>
 <style>
-  body{margin:0;font-family:system-ui,sans-serif;background:#f4f7fb;color:#1c2733}
-  main{max-width:980px;margin:0 auto;padding:28px 18px 40px}
-  h1{margin:8px 0 4px;font-size:30px;color:#1f3a5f}
-  p.lead{margin:0 0 24px;color:#4a5a6c;font-size:17px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
-  .card{display:block;background:#fff;border-radius:16px;padding:22px;text-decoration:none;color:inherit;
-        box-shadow:0 2px 8px rgba(20,40,70,.08);border-top:6px solid var(--c);transition:transform .15s}
-  .card:hover{transform:translateY(-3px)}
-  .card .i{font-size:34px}
-  .card h2{margin:10px 0 6px;font-size:21px;color:#1f3a5f}
-  .card p{margin:0;color:#4a5a6c;line-height:1.45}
-  .card.soon{opacity:.6;pointer-events:none}
-  .tag{display:inline-block;margin-top:10px;font-size:13px;background:#eef2f7;padding:3px 8px;border-radius:8px}
-  footer{margin-top:32px;font-size:13px;color:#6b7a8c}
+  body{margin:0;font-family:"Nunito","Segoe UI",system-ui,sans-serif;background:#f4f7fb;color:#1c2733}
+  main{max-width:980px;margin:0 auto;padding:22px 18px 36px;text-align:center}
+  h1{margin:8px 0 4px;font-size:32px;color:#1f3a5f}
+  p.lead{margin:0 0 18px;color:#4a5a6c;font-size:17px}
+  .puzzle{width:min(560px,100%);margin:0 auto;display:block;filter:drop-shadow(0 6px 14px rgba(20,40,70,.18));overflow:visible}
+  .puzzle text{font-family:inherit;pointer-events:none}
+  .p{transition:filter .15s}
+  .p a[href]{cursor:pointer}
+  .p.on{filter:brightness(1.12)}
+  .p[data-k=S]{cursor:default}
+  #cap{min-height:3em;margin:16px auto 0;max-width:520px;color:#4a5a6c;font-size:17px;line-height:1.45}
+  #cap b{color:#1f3a5f}
+  @keyframes in{from{transform:translate(var(--dx),var(--dy));opacity:0}to{transform:none;opacity:1}}
+  .p{animation:in .7s cubic-bezier(.2,.8,.3,1.2) both}
+  .p[data-k=L]{--dx:-40px;--dy:-60px}.p[data-k=R]{--dx:60px;--dy:-40px;animation-delay:.08s}
+  .p[data-k=V]{--dx:40px;--dy:60px;animation-delay:.16s}.p[data-k=S]{--dx:-60px;--dy:40px;animation-delay:.24s}
+  .p[data-k=G]{--dx:0px;--dy:0px;animation-delay:.45s}
+  @media (prefers-reduced-motion:reduce){.p{animation:none}}
+  footer{margin-top:28px;font-size:13px;color:#6b7a8c}
 </style>
 <script src="tabs.js" defer></script>
 </head>
 <body>
 <main>
   <h1>English Practice</h1>
-  <p class="lead">Choose what you want to practise today. Levels A1 to B2.</p>
-  <div class="grid">
-    <a class="card" style="--c:#e0793b" href="English_Listening/">
-      <div class="i">🎧</div><h2>Listening</h2>
-      <p>Listen to short talks, answer questions, finish sentences and write a dictation.</p></a>
-    <a class="card" style="--c:#2f8f6b" href="English_Reading/">
-      <div class="i">📖</div><h2>Reading</h2>
-      <p>Read stories and articles, answer questions, match words, fill gaps and write.</p></a>
-    <a class="card" style="--c:#6a5acd" href="English_Vocabulary/">
-      <div class="i">🔤</div><h2>Vocabulary</h2>
-      <p>Warm up with words from your coursebook: spelling, meaning and listening.</p></a>
-    <a class="card" style="--c:#c4473a" href="English_Grammar/">
-      <div class="i">✏️</div><h2>Grammar</h2>
-      <p>Build the Sentence: translate from Czech, one box at a time, A1 to B2.</p></a>
-  </div>
+  <p class="lead">Five pieces, one language. Choose what you want to practise today. Levels A1 to B2.</p>
+  <svg class="puzzle" viewBox="0 0 400 400" role="img" aria-label="Five puzzle pieces: Listening, Reading, Vocabulary, Speaking and Grammar" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="ca"><rect width="400" height="400" rx="26"/></clipPath></defs><g clip-path="url(#ca)"><g class="p" data-k="L"><a href="English_Listening/" aria-label="Listening"><rect x="0" y="0" width="290" height="110" fill="#1E88FF"/></a></g><g class="p" data-k="R"><a href="English_Reading/" aria-label="Reading"><rect x="290" y="0" width="110" height="290" fill="#FF8C1A"/></a></g><g class="p" data-k="V"><a href="English_Vocabulary/" aria-label="Vocabulary"><rect x="110" y="290" width="290" height="110" fill="#16B85A"/></a></g><g class="p" data-k="S"><a aria-label="Speaking, coming soon"><rect x="0" y="110" width="110" height="290" fill="#FF3D68"/></a></g><g class="p" data-k="G"><a href="English_Grammar/" aria-label="Grammar"><rect x="110" y="110" width="180" height="180" fill="#9B4DFF"/></a></g><path d="M290 0V290M290 290H400M110 290V400M0 110H110M110 110H290V290H110Z" fill="none" stroke="#fff" stroke-width="5" pointer-events="none"/><g class="p" data-k="L"><a href="English_Listening/" aria-label="Listening"><g transform="translate(290,55) rotate(0)"><circle cx="22" cy="0" r="15" fill="#1E88FF" stroke="#fff" stroke-width="5"/><rect x="-6" y="-8" width="20" height="16" fill="#1E88FF"/></g></a></g><g class="p" data-k="R"><a href="English_Reading/" aria-label="Reading"><g transform="translate(345,290) rotate(90)"><circle cx="22" cy="0" r="15" fill="#FF8C1A" stroke="#fff" stroke-width="5"/><rect x="-6" y="-8" width="20" height="16" fill="#FF8C1A"/></g></a></g><g class="p" data-k="V"><a href="English_Vocabulary/" aria-label="Vocabulary"><g transform="translate(110,345) rotate(180)"><circle cx="22" cy="0" r="15" fill="#16B85A" stroke="#fff" stroke-width="5"/><rect x="-6" y="-8" width="20" height="16" fill="#16B85A"/></g></a></g><g class="p" data-k="S"><a aria-label="Speaking, coming soon"><g transform="translate(55,110) rotate(-90)"><circle cx="22" cy="0" r="15" fill="#FF3D68" stroke="#fff" stroke-width="5"/><rect x="-6" y="-8" width="20" height="16" fill="#FF3D68"/></g></a></g><g class="p" data-k="G"><a href="English_Grammar/" aria-label="Grammar"><g transform="translate(200,110) rotate(-90)"><circle cx="22" cy="0" r="15" fill="#9B4DFF" stroke="#fff" stroke-width="5"/><rect x="-6" y="-8" width="20" height="16" fill="#9B4DFF"/></g></a></g><g class="p" data-k="G"><a href="English_Grammar/" aria-label="Grammar"><g transform="translate(290,200) rotate(0)"><circle cx="22" cy="0" r="15" fill="#9B4DFF" stroke="#fff" stroke-width="5"/><rect x="-6" y="-8" width="20" height="16" fill="#9B4DFF"/></g></a></g><g class="p" data-k="G"><a href="English_Grammar/" aria-label="Grammar"><g transform="translate(200,290) rotate(90)"><circle cx="22" cy="0" r="15" fill="#9B4DFF" stroke="#fff" stroke-width="5"/><rect x="-6" y="-8" width="20" height="16" fill="#9B4DFF"/></g></a></g><g class="p" data-k="G"><a href="English_Grammar/" aria-label="Grammar"><g transform="translate(110,200) rotate(180)"><circle cx="22" cy="0" r="15" fill="#9B4DFF" stroke="#fff" stroke-width="5"/><rect x="-6" y="-8" width="20" height="16" fill="#9B4DFF"/></g></a></g><g class="p" data-k="L"><a href="English_Listening/" aria-label="Listening"><text x="130" y="55" font-size="24" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">Listening</text></a></g><g class="p" data-k="R"><a href="English_Reading/" aria-label="Reading"><text x="345" y="145" font-size="21" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">Reading</text></a></g><g class="p" data-k="V"><a href="English_Vocabulary/" aria-label="Vocabulary"><text x="255" y="345" font-size="24" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">Vocabulary</text></a></g><g class="p" data-k="S"><a aria-label="Speaking, coming soon"><text x="55" y="255" font-size="18" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">Speaking</text><text x="55" y="277" font-size="12" font-weight="700" fill="#fff" text-anchor="middle" opacity=".9">coming soon</text></a></g><g class="p" data-k="G"><a href="English_Grammar/" aria-label="Grammar"><text x="200" y="200" font-size="28" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">Grammar</text></a></g></g></svg>
+  <p id="cap">Tap a piece to start.</p>
   <footer>Made by teachers for our students. No sign-in, no AI.</footer>
 </main>
+<script>
+var D={"L": "<b>Listening</b>: Listen to short talks, answer questions, finish sentences and write a dictation.", "R": "<b>Reading</b>: Read stories and articles, answer questions, match words, fill gaps and write.", "V": "<b>Vocabulary</b>: Warm up with words from your coursebook: spelling, meaning and listening.", "G": "<b>Grammar</b>: Build the Sentence: translate from Czech, one box at a time, A1 to B2.", "S": "<b>Speaking</b>: Speaking practice is coming soon."};
+var cap=document.getElementById('cap'),ps=document.querySelectorAll('.p');
+function hi(k){ps.forEach(function(p){p.classList.toggle('on',p.dataset.k===k)});cap.innerHTML=k?D[k]:'Tap a piece to start.'}
+ps.forEach(function(p){p.addEventListener('mouseenter',function(){hi(p.dataset.k)});p.addEventListener('mouseleave',function(){hi(null)});
+ var a=p.querySelector('a');a.addEventListener('focus',function(){hi(p.dataset.k)});if(!a.hasAttribute('href'))a.addEventListener('click',function(){hi('S')})});
+</script>
 </body>
 </html>
