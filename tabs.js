@@ -11,6 +11,13 @@
     { name: "Grammar",    icon: "✏️", path: "/English_Grammar/" },
     { name: "Speaking",   icon: "🎤", path: "/English_Speaking/" }
   ];
+
+  /* The app (install + works without the Internet). LIVE = false: only devices that opened
+     komenskeho288.github.io/app/ use it (test). Change to true to switch it on for everyone. */
+  var LIVE = false;
+  var APP = LIVE;
+  try { APP = LIVE || localStorage.getItem("kt-app") === "1"; } catch (e) {}
+  if (APP) TABS.push({ name: "App", icon: "📲", path: "/app/", end: true });
   var BASE = "https://komenskeho288.github.io";
   var here = location.pathname.toLowerCase();
   var current = null;
@@ -29,6 +36,16 @@
     ".kt-bar a.kt-on{background:#fff;color:#1f3a5f}" +
     ".kt-bar a.kt-soon{opacity:.55}" +
     ".kt-bar small{font-weight:400;font-size:12px;margin-left:4px}" +
+    ".kt-bar a.kt-end{margin-left:auto}" +
+    ".kt-off{flex:0 0 auto;align-self:center;margin:0 6px 4px auto;padding:3px 10px;border-radius:99px;background:#ffd23f;color:#1f3a5f;font-size:13px}" +
+    ".kt-off+a.kt-end{margin-left:0}" +
+    ".kt-out{position:relative;z-index:999;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;" +
+    "background:#fff4d6;border-bottom:2px solid #ffd23f;color:#1c2733;font:500 15px/1.35 system-ui,sans-serif}" +
+    ".kt-out button{font:600 14px system-ui,sans-serif;padding:7px 14px;border-radius:10px;border:2px solid #1f3a5f;background:#1f3a5f;color:#fff;cursor:pointer}" +
+    ".kt-out button.kt-2{background:#fff;color:#1f3a5f}" +
+    ".kt-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2000;max-width:min(520px,92vw);padding:12px 16px;border-radius:12px;" +
+    "background:#1f3a5f;color:#fff;font:500 15px/1.4 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}" +
+    "@media print{.kt-out,.kt-toast{display:none}}" +
     "@media print{.kt-bar{display:none}}";
   document.head.appendChild(css);
 
@@ -40,6 +57,7 @@
     a.href = BASE + t.path;
     a.textContent = t.icon + " " + t.name;
     if (t === current) { a.className = "kt-on"; a.setAttribute("aria-current", "page"); }
+    if (t.end) { a.className += " kt-end"; a.title = "Install the app and save lessons for use without the Internet"; }
     if (t.soon) {
       a.className += " kt-soon";
       var s = document.createElement("small"); s.textContent = "(soon)"; a.appendChild(s);
@@ -47,4 +65,96 @@
     bar.appendChild(a);
   });
   document.body.insertBefore(bar, document.body.firstChild);
+
+  /* ================= The app: install, offline, unsent work ================= */
+  function app(bar) {
+    var head = document.head;
+    function addHead(tag, attrs) {
+      if (attrs.rel && head.querySelector(tag + '[rel="' + attrs.rel + '"]')) return;
+      if (attrs.name && head.querySelector(tag + '[name="' + attrs.name + '"]')) return;
+      var el = document.createElement(tag); for (var k in attrs) el.setAttribute(k, attrs[k]); head.appendChild(el);
+    }
+    addHead("link", { rel: "manifest", href: "/manifest.webmanifest" });
+    addHead("link", { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" });
+    addHead("meta", { name: "theme-color", content: "#1f3a5f" });
+    addHead("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+
+    /* "Offline" sign in the tab bar */
+    var pill = document.createElement("span"); pill.className = "kt-off"; pill.textContent = "Offline";
+    var endTab = bar.querySelector(".kt-end");
+    function net() { if (navigator.onLine) { if (pill.parentNode) pill.remove(); } else if (!pill.parentNode) bar.insertBefore(pill, endTab); showOut(); }
+    window.addEventListener("online", net); window.addEventListener("offline", net); net();
+
+    /* Send to my teacher while offline: keep the work on this device and send it later. */
+    document.addEventListener("submit", function (e) {
+      var f = e.target;
+      if (e.defaultPrevented || navigator.onLine || !/^https:\/\/script\.google\.com\//.test(f.action || "")) return;
+      e.preventDefault();
+      var fd; try { fd = new FormData(f, e.submitter); } catch (x) { fd = new FormData(f); }
+      var fields = []; fd.forEach(function (v, k) { if (typeof v === "string") fields.push([k, v]); });
+      var get = function (k) { var x = fields.filter(function (p) { return p[0] === k; })[0]; return x ? x[1] : ""; };
+      var what = get("title") ? get("title") + (get("level") ? " (" + get("level") + ")" : "") : ((document.querySelector("h1, h2") || {}).textContent || document.title);
+      if (get("kind") === "writing") what += ": writing"; else if (get("kind") === "scores") what += ": results";
+      outbox.add({ action: f.action, fields: fields, title: String(what).trim().slice(0, 80), site: siteName(), when: Date.now() }).then(function () {
+        var msg = f.querySelector("#s-msg") || document.getElementById("s-msg");
+        var t = "You are offline. Your work is saved on this computer. It will be ready to send when you are online again.";
+        if (msg) msg.textContent = t;
+        toast(t); showOut();
+      }, function () { toast("You are offline and your work could not be saved. Connect to the Internet and press Send again."); });
+    });
+
+    var box = null, sentId = null;
+    function showOut() {
+      outbox.list().then(function (items) {
+        if (!items.length || !navigator.onLine) { if (box) { box.remove(); box = null; } return; }
+        if (!box) { box = document.createElement("div"); box.className = "kt-out"; box.setAttribute("role", "status"); bar.parentNode.insertBefore(box, bar.nextSibling); }
+        var it = items[0], n = items.length;
+        if (sentId === it.id) {
+          box.innerHTML = "<span>Did the new tab say that <b></b> arrived?</span>";
+          box.querySelector("b").textContent = it.title;
+          btn("Yes, it arrived", "", function () { outbox.remove(it.id).then(function () { sentId = null; showOut(); }); });
+          btn("No, send it again", "kt-2", function () { send(it); });
+        } else {
+          box.innerHTML = "<span>📤 You have " + (n === 1 ? "1 piece" : n + " pieces") + " of work to send to your teacher: <b></b>" + (n > 1 ? " and more" : "") + ".</span>";
+          box.querySelector("b").textContent = it.site + " · " + it.title;
+          btn("Send now", "", function () { send(it); });
+        }
+      }).catch(function () {});
+    }
+    function btn(label, cls, fn) { var b = document.createElement("button"); b.type = "button"; b.textContent = label; b.className = cls; b.onclick = fn; box.appendChild(b); }
+    function send(it) {
+      var f = document.createElement("form"); f.method = "post"; f.action = it.action; f.target = "_blank"; f.style.display = "none";
+      it.fields.forEach(function (p) { var t = document.createElement("textarea"); t.name = p[0]; t.value = p[1]; f.appendChild(t); });
+      document.body.appendChild(f); f.submit(); f.remove();
+      sentId = it.id; showOut();
+    }
+    function toast(t) {
+      var d = document.createElement("div"); d.className = "kt-toast"; d.setAttribute("role", "alert"); d.textContent = t;
+      document.body.appendChild(d); setTimeout(function () { d.remove(); }, 7000);
+    }
+    function siteName() { return current ? current.name : "English"; }
+    window.KTAPP = { outbox: outbox, refresh: showOut, live: LIVE };
+  }
+
+  /* Unsent work is kept in this browser's storage (IndexedDB), so recordings fit too. */
+  var outbox = {
+    db: function () {
+      return new Promise(function (ok, no) {
+        var r = indexedDB.open("kt-app", 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore("outbox", { keyPath: "id", autoIncrement: true }); };
+        r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); };
+      });
+    },
+    run: function (mode, fn) {
+      return outbox.db().then(function (db) { return new Promise(function (ok, no) {
+        var tx = db.transaction("outbox", mode), st = tx.objectStore("outbox"), res = fn(st);
+        tx.oncomplete = function () { ok(res && "result" in res ? res.result : undefined); }; tx.onerror = function () { no(tx.error); };
+      }); });
+    },
+    add: function (item) { return outbox.run("readwrite", function (st) { return st.add(item); }); },
+    list: function () { return outbox.run("readonly", function (st) { return st.getAll(); }).then(function (a) { return a || []; }); },
+    remove: function (id) { return outbox.run("readwrite", function (st) { return st.delete(id); }); }
+  };
+  if (APP) app(bar);
 })();

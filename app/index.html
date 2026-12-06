@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App and offline · English Practice</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon-192.png">
+<meta name="theme-color" content="#1f3a5f">
+<script>
+  /* Opening this page switches the app on for this device (needed while the app is being tested). */
+  try { localStorage.setItem("kt-app", "1"); } catch (e) {}
+</script>
+<style>
+  :root{--ink:#1c2733;--navy:#1f3a5f;--soft:#4a5a6c;--line:#dde4ee;--blue:#1E88FF;--orange:#FF8C1A;--green:#16B85A;--pink:#FF3D68;--purple:#9B4DFF;--sun:#ffd23f}
+  body{margin:0;font-family:"Nunito","Segoe UI",system-ui,sans-serif;background:#f4f7fb;color:var(--ink)}
+  main{max-width:900px;margin:0 auto;padding:22px 18px 40px}
+  h1{margin:6px 0 4px;font-size:30px;color:var(--navy);display:flex;align-items:center;gap:12px}
+  h1 img{width:52px;height:52px}
+  .lead{margin:0 0 18px;color:var(--soft);font-size:17px;line-height:1.45}
+  .card{background:#fff;border-radius:18px;padding:18px 20px;margin:14px 0;box-shadow:0 2px 10px rgba(20,40,70,.07);border-top:6px solid var(--c,var(--blue))}
+  .card h2{margin:0 0 6px;font-size:21px;color:var(--navy)}
+  .card p{margin:6px 0;line-height:1.5}
+  .note{color:var(--soft);font-size:14.5px}
+  .btn{font:700 15px inherit;font-family:inherit;padding:10px 18px;border-radius:12px;border:2px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer}
+  .btn.light{background:#fff;color:var(--navy)}
+  .btn.small{padding:6px 11px;font-size:14px;border-radius:10px}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+  .ok{color:#0f8a43;font-weight:700}
+  .steps{margin:6px 0 0;padding-left:22px;line-height:1.6}
+  table{border-collapse:separate;border-spacing:6px;width:100%;margin-top:6px}
+  th{font-size:15px;color:var(--soft);font-weight:700;text-align:center}
+  th.site{text-align:left;color:var(--navy);font-size:16px;white-space:nowrap}
+  td{background:#f6f8fc;border-radius:12px;padding:8px;text-align:center;vertical-align:middle;min-width:110px}
+  td .st{display:block;font-size:13px;color:var(--soft);margin-bottom:5px;min-height:1.2em}
+  td.done{background:#e7f8ee}
+  td.done .st{color:#0f8a43;font-weight:700}
+  .bar{height:8px;border-radius:9px;background:#e3e9f2;overflow:hidden;margin:6px 0 2px}
+  .bar i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+  select{font:inherit;padding:7px 10px;border-radius:10px;border:2px solid var(--line)}
+  .wrap{overflow-x:auto}
+  ul.out{list-style:none;padding:0;margin:8px 0}
+  ul.out li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:12px;margin:6px 0}
+  .tag{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--sun);font-size:13px;font-weight:700}
+  [hidden]{display:none!important}
+</style>
+<script src="/app/files.js"></script>
+<script src="/tabs.js" defer></script>
+</head>
+<body>
+<main>
+  <h1><img src="/icons/icon-192.png" alt="">English Practice app</h1>
+  <p class="lead">All five parts (Listening, Reading, Vocabulary, Grammar and Speaking) in one app with its own icon. It works without the Internet. Only sending work to your teacher needs the Internet.</p>
+
+  <section class="card" style="--c:var(--blue)" id="c-install">
+    <h2>1. Install the app</h2>
+    <p id="inst-done" class="ok" hidden>✓ You are using the app.</p>
+    <div id="inst-btn" hidden><p>Press the button. The app gets an icon on the desktop and in the Start menu.</p><div class="row"><button class="btn" id="install">📲 Install the app</button></div></div>
+    <div id="inst-how">
+      <p><b>Chrome or Edge on a computer:</b> click the install icon <b>⊕</b> at the right end of the address bar, or open the menu <b>⋮</b> and choose <b>Install English Practice</b> (in Edge: <b>Apps › Install this site as an app</b>).</p>
+      <p><b>Android phone:</b> Chrome menu <b>⋮</b> › <b>Add to Home screen</b> or <b>Install app</b>.</p>
+      <p><b>iPhone or iPad:</b> Safari › Share button › <b>Add to Home Screen</b>.</p>
+    </div>
+  </section>
+
+  <section class="card" style="--c:var(--purple)">
+    <h2>2. Pages for use without the Internet</h2>
+    <p id="pg-status">Checking…</p>
+    <div class="bar" id="pg-bar" hidden><i></i></div>
+    <div class="row"><button class="btn light small" id="pg-update">Update the saved pages now</button></div>
+    <p class="note">When the Internet works, the app always shows the newest version of every page and saves it again. Your scores stay on this computer as before.</p>
+  </section>
+
+  <section class="card" style="--c:var(--green)">
+    <h2>3. Recordings</h2>
+    <p>A recording is saved the first time it is played. To have everything ready without the Internet, save whole levels here.</p>
+    <div class="row"><label for="accent">Accent</label>
+      <select id="accent"><option value="uk,us">British and American</option><option value="uk">British only</option><option value="us">American only</option></select>
+      <button class="btn" id="all">⬇ Save all recordings</button>
+      <span class="note" id="all-size"></span>
+    </div>
+    <div class="wrap"><table id="tbl"></table></div>
+    <p class="note" id="storage"></p>
+    <div class="row"><button class="btn light small" id="clear">Delete saved recordings from this computer</button></div>
+  </section>
+
+  <section class="card" style="--c:var(--orange)">
+    <h2>4. Work waiting to be sent</h2>
+    <p class="note">When you press <b>Send to my teacher</b> without the Internet, your work is kept here. Send it when you are online. A new tab opens, just like before.</p>
+    <ul class="out" id="out"></ul>
+    <p id="out-none" class="note">Nothing is waiting. 👍</p>
+  </section>
+
+  <section class="card" style="--c:var(--pink)" id="c-test">
+    <h2>Test version</h2>
+    <p class="note">The app is being tested. Opening this page switched it on for this browser only. Other people see the sites as before.</p>
+    <div class="row"><button class="btn light small" id="off">Switch the app off on this computer</button></div>
+  </section>
+</main>
+<script>
+(function () {
+  var F = window.KTFILES, $ = function (id) { return document.getElementById(id); };
+  var SW = "serviceWorker" in navigator;
+  if (SW) navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+  if (!("caches" in window) || !SW) {
+    document.querySelector("main").insertAdjacentHTML("afterbegin", '<p class="card" style="--c:var(--pink)">This browser cannot keep the sites for use without the Internet. Please use Chrome, Edge or Safari.</p>');
+    return;
+  }
+  var MB = function (b) { return b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB"; };
+
+  /* ---------- 1. install ---------- */
+  var standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  var deferred = null;
+  function inst() {
+    $("inst-done").hidden = !standalone;
+    $("inst-btn").hidden = standalone || !deferred;
+    $("inst-how").hidden = standalone || !!deferred;
+  }
+  addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; inst(); });
+  addEventListener("appinstalled", function () { deferred = null; $("inst-btn").hidden = true; $("inst-how").hidden = true; $("inst-done").hidden = false; $("inst-done").textContent = "✓ Installed. You can find English Practice on the desktop or in the Start menu."; });
+  $("install").onclick = function () { if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; inst(); }); } };
+  inst();
+
+  /* ---------- helpers ---------- */
+  function has(cacheName, urls) {
+    return caches.open(cacheName).then(function (c) {
+      return Promise.all(urls.map(function (u) { return c.match(F.key(u)).then(function (r) { return !!r; }); }));
+    }).then(function (a) { return a.filter(Boolean).length; });
+  }
+  /* download files 4 at a time; onStep(doneCount) */
+  function save(cacheName, urls, onStep, fresh) {
+    var i = 0, n = 0, failed = 0;
+    return caches.open(cacheName).then(function (c) {
+      function next() {
+        if (i >= urls.length) return Promise.resolve();
+        var u = urls[i++];
+        return c.match(F.key(u)).then(function (hit) {
+          if (hit && !fresh) return;
+          return fetch(F.key(u), { cache: fresh ? "no-cache" : "default" }).then(function (r) {
+            if (r.ok && r.status === 200) return c.put(F.key(u), r); failed++;
+          });
+        }).catch(function () { failed++; }).then(function () { n++; onStep && onStep(n); return next(); });
+      }
+      return Promise.all([next(), next(), next(), next()]);
+    }).then(function () { return failed; });
+  }
+  function persist() { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); }
+
+  /* ---------- 2. pages ---------- */
+  var pageList = null;
+  function pages() {
+    if (pageList) return Promise.resolve(pageList);
+    return F.extras().then(function (ex) { pageList = { core: F.coreFiles(), extra: ex }; return pageList; });
+  }
+  function pageStatus() {
+    return pages().then(function (p) {
+      return Promise.all([has(F.CORE, p.core), has(F.MEDIA, p.extra)]).then(function (a) {
+        var total = p.core.length + p.extra.length, got = a[0] + a[1];
+        $("pg-status").innerHTML = got >= total ? '<span class="ok">✓ All five sites are saved on this computer.</span>' : "Saved: " + got + " of " + total + " files. " + (navigator.onLine ? "Saving the rest…" : "Connect to the Internet to save the rest.");
+        return got >= total;
+      });
+    });
+  }
+  function savePages(fresh) {
+    if (!navigator.onLine) return pageStatus();
+    var bar = $("pg-bar"), i = bar.querySelector("i");
+    return pages().then(function (p) {
+      var all = p.core.length + p.extra.length; bar.hidden = false;
+      return save(F.CORE, p.core, function (n) { i.style.width = (100 * n / all) + "%"; }, fresh)
+        .then(function () { return save(F.MEDIA, p.extra, function (n) { i.style.width = (100 * (p.core.length + n) / all) + "%"; }, fresh); });
+    }).then(function () { bar.hidden = true; return pageStatus(); });
+  }
+  $("pg-update").onclick = function () { this.disabled = true; var b = this; persist(); savePages(true).then(function () { b.disabled = false; }); };
+
+  /* ---------- 3. recordings ---------- */
+  var REC = F.SITES.filter(function (s) { return s.data; });
+  var cells = {};
+  function accents() { return $("accent").value.split(","); }
+  try { var a0 = localStorage.getItem("kt-accent"); if (a0) $("accent").value = a0; } catch (e) {}
+  function buildTable() {
+    var h = "<tr><th></th>" + F.LEVELS.map(function (l) { return "<th>" + l + "</th>"; }).join("") + "</tr>";
+    REC.forEach(function (s) {
+      h += '<tr><th class="site">' + s.name + "</th>" + F.LEVELS.map(function (l) {
+        return '<td id="c-' + s.key + l + '"><span class="st">…</span><div class="bar" hidden><i></i></div><button class="btn small">Save</button></td>';
+      }).join("") + "</tr>";
+    });
+    $("tbl").innerHTML = h;
+    REC.forEach(function (s) { F.LEVELS.forEach(function (l) {
+      var td = $("c-" + s.key + l); cells[s.key + l] = td;
+      td.querySelector("button").onclick = function () { saveCell(s, l); };
+    }); });
+  }
+  function cellStatus(s, l) {
+    var td = cells[s.key + l];
+    return F.recordings(s.key, l, accents()).then(function (urls) {
+      return has(F.MEDIA, urls).then(function (got) {
+        var all = urls.length, done = got >= all;
+        td.className = done ? "done" : "";
+        td.querySelector(".st").textContent = !all ? "no recordings" : done ? "✓ saved (" + all + ")" : got + " of " + all + " · about " + MB((all - got) * s.avg * 1e6);
+        td.querySelector("button").hidden = done || !all;
+        return { all: all, missing: all - got, mb: (all - got) * s.avg };
+      });
+    }).catch(function () { td.querySelector(".st").textContent = "not available offline yet"; return { all: 0, missing: 0, mb: 0 }; });
+  }
+  var busy = 0;
+  function saveCell(s, l) {
+    if (!navigator.onLine) { alertBox("Connect to the Internet to save recordings."); return Promise.resolve(); }
+    persist(); busy++;
+    var td = cells[s.key + l], bar = td.querySelector(".bar"), i = bar.querySelector("i"), b = td.querySelector("button");
+    b.disabled = true; bar.hidden = false;
+    return F.recordings(s.key, l, accents()).then(function (urls) {
+      return save(F.MEDIA, urls, function (n) { i.style.width = (100 * n / urls.length) + "%"; td.querySelector(".st").textContent = n + " of " + urls.length; });
+    }).then(function () { bar.hidden = true; b.disabled = false; busy--; return cellStatus(s, l); }).then(storage);
+  }
+  function allStatus() {
+    var jobs = [];
+    REC.forEach(function (s) { F.LEVELS.forEach(function (l) { jobs.push(cellStatus(s, l)); }); });
+    return Promise.all(jobs).then(function (r) {
+      var mb = r.reduce(function (t, x) { return t + x.mb; }, 0), miss = r.reduce(function (t, x) { return t + x.missing; }, 0);
+      $("all-size").textContent = miss ? miss + " recordings still to save, about " + MB(mb * 1e6) : "✓ All recordings are saved.";
+      $("all").disabled = !miss;
+    });
+  }
+  $("all").onclick = function () {
+    var b = this; b.disabled = true;
+    var order = []; REC.forEach(function (s) { F.LEVELS.forEach(function (l) { order.push([s, l]); }); });
+    order.reduce(function (p, x) { return p.then(function () { return saveCell(x[0], x[1]); }); }, Promise.resolve()).then(allStatus);
+  };
+  $("accent").onchange = function () { try { localStorage.setItem("kt-accent", this.value); } catch (e) {} allStatus(); };
+  $("clear").onclick = function () {
+    if (!confirm("Delete all saved recordings and pictures from this computer? You can save them again later.")) return;
+    caches.delete(F.MEDIA).then(function () { return Promise.all([allStatus(), pageStatus(), storage()]); });
+  };
+  function storage() {
+    if (!navigator.storage || !navigator.storage.estimate) return Promise.resolve();
+    return navigator.storage.estimate().then(function (e) {
+      $("storage").textContent = "Space used on this computer: " + MB(e.usage || 0) + (e.quota ? " (the browser allows up to " + MB(e.quota) + ")." : ".");
+    });
+  }
+  function alertBox(t) { $("all-size").textContent = t; }
+
+  /* ---------- 4. unsent work ---------- */
+  function outList() {
+    if (!window.KTAPP) return;
+    KTAPP.outbox.list().then(function (items) {
+      $("out-none").hidden = !!items.length;
+      $("out").innerHTML = "";
+      items.forEach(function (it) {
+        var li = document.createElement("li"), d = new Date(it.when);
+        li.innerHTML = '<span><span class="tag"></span> <b></b> <span class="note"></span></span><span class="row" style="margin:0"></span>';
+        li.querySelector(".tag").textContent = it.site; li.querySelector("b").textContent = it.title;
+        li.querySelector(".note").textContent = d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        var r = li.querySelector(".row");
+        var s = document.createElement("button"); s.className = "btn small"; s.textContent = "Send now"; s.disabled = !navigator.onLine;
+        s.onclick = function () {
+          var f = document.createElement("form"); f.method = "post"; f.action = it.action; f.target = "_blank"; f.style.display = "none";
+          it.fields.forEach(function (p) { var t = document.createElement("textarea"); t.name = p[0]; t.value = p[1]; f.appendChild(t); });
+          document.body.appendChild(f); f.submit(); f.remove(); s.textContent = "Send again";
+          x.textContent = "It arrived: remove";
+        };
+        var x = document.createElement("button"); x.className = "btn light small"; x.textContent = "Delete";
+        x.onclick = function () { if (x.textContent === "Delete" && !confirm("Delete this work without sending it?")) return; KTAPP.outbox.remove(it.id).then(function () { outList(); KTAPP.refresh(); }); };
+        r.appendChild(s); r.appendChild(x); $("out").appendChild(li);
+      });
+    });
+  }
+  addEventListener("online", function () { outList(); savePages(false); });
+  addEventListener("offline", outList);
+
+  /* ---------- test switch ---------- */
+  $("off").onclick = function () {
+    if (!confirm("Switch the app off on this computer? Saved pages and recordings are deleted.")) return;
+    try { localStorage.removeItem("kt-app"); } catch (e) {}
+    navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })
+      .then(function () { return caches.keys(); }).then(function (ks) { return Promise.all(ks.filter(function (k) { return /^kt-/.test(k); }).map(function (k) { return caches.delete(k); })); })
+      .then(function () { location.href = "/"; });
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (window.KTAPP && KTAPP.live) $("c-test").hidden = true;
+    outList();
+  });
+  buildTable();
+  navigator.serviceWorker.ready.then(function () { return savePages(false); }).then(allStatus).then(storage);
+  pageStatus().then(allStatus).catch(function () { $("pg-status").textContent = "Connect to the Internet once to save the sites."; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "English Practice · Komenského 288",
+  "short_name": "English Practice",
+  "description": "Listening, Reading, Vocabulary, Grammar and Speaking practice, levels A1 to B2. Works without the Internet.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#1f3a5f",
+  "lang": "en",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Listening", "url": "/English_Listening/" },
+    { "name": "Reading", "url": "/English_Reading/" },
+    { "name": "Vocabulary", "url": "/English_Vocabulary/" },
+    { "name": "Grammar", "url": "/English_Grammar/" },
+    { "name": "Speaking", "url": "/English_Speaking/" }
+  ]
+}
