@@ -8,7 +8,8 @@
     { name: "Listening",  icon: "🎧", path: "/English_Listening/" },
     { name: "Reading",    icon: "📖", path: "/English_Reading/" },
     { name: "Vocabulary", icon: "🔤", path: "/English_Vocabulary/" },
-    { name: "Grammar",    icon: "✏️", path: "/English_Grammar/" }
+    { name: "Grammar",    icon: "✏️", path: "/English_Grammar/" },
+    { name: "Speaking",   icon: "🎤", path: "/English_Speaking/" }
   ];
   var BASE = "https://komenskeho288.github.io";
   var here = location.pathname.toLowerCase();
