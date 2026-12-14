@@ -97,8 +97,12 @@ button:disabled { cursor: default; opacity: 0.5; }
 .abc { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 470px; margin: 0 auto; }
 .abc .key:disabled { opacity: .8; }
 .abc .key { flex: 0 0 40px; max-width: 40px; height: 44px; }
-.petal { transition: transform .8s ease-in, opacity .8s ease-in; transform-box: fill-box; }
-.petal.fall { transform: translateY(120px) rotate(70deg); opacity: 0; }
+.seed { transform-box: view-box; transform-origin: 100px 90px; transition: transform 1.4s ease-in, opacity 1.4s ease-in; }
+.seed.fly { transform: translate(var(--dx), var(--dy)) rotate(25deg); opacity: 0; }
+.seed.sprout { transform: scale(0.2); opacity: 0; }
+.seed:not(.fly) { transition: transform .7s ease-out, opacity .7s ease-out; }
+.seed.still { transition: none; }
+@media (prefers-reduced-motion: reduce) { .seed, .seed:not(.fly) { transition: none; } }
 
 /* Word wheel */
 .wheel-wrap { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
@@ -114,7 +118,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .wheel { width: 100%; max-width: 300px; display: block; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 .wheel text { font-family: var(--font-display); font-weight: 800; font-size: 30px; text-transform: uppercase; pointer-events: none; }
 .typed { text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; letter-spacing: .08em; text-transform: uppercase; min-height: 2.2rem; }
-.found { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.92rem; columns: 2; column-gap: 14px; }
+.found { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.92rem; columns: 2 300px; column-gap: 20px; }
 .found li { break-inside: avoid; }
 .found b { font-family: var(--font-display); }
 footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
@@ -130,19 +134,17 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
   <div class="panel">
     <div class="label">Level</div>
     <div class="row" id="levels"></div>
-    <div id="units-box" hidden style="margin-top:12px">
-      <div class="label">Unit <span style="text-transform:none;letter-spacing:0">(optional, none = whole level)</span></div>
-      <div class="row" id="units"></div>
-    </div>
   </div>
 
   <div class="games" id="games"></div>
   <section class="stage" id="stage" aria-live="polite"></section>
 
-  <footer>Words come from the Vocabulary tab (Levels 1 to 7). Czech meanings are there as hints. Nothing is saved or sent; each computer only remembers which Word Wheel puzzle you reached.</footer>
+  <footer>Words come from the Vocabulary tab (Levels 1 to 7). Hints are short English definitions, synonyms and opposites. Nothing is saved or sent; each computer only remembers which Word Wheel puzzle you reached.</footer>
 </div>
 
 <script src="/English_Vocabulary/words.js"></script>
+<script src="/English_Vocabulary/definitions.js"></script>
+<script src="/English_Vocabulary/thesaurus.js"></script>
 <script>
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
@@ -177,41 +179,50 @@ const LEVELS = [], ALL = [];
 })();
 const plain = w => /^[a-z]+$/.test(w.en);   // one word, small letters only (no names, no spaces)
 const BY_EN = new Map(ALL.filter(plain).map(w => [w.en, w]));
+const DEF = new Map(), SAME = new Map(), OPP = new Map();
+(typeof DEFINITIONS !== "undefined" ? DEFINITIONS : "").split("\n").forEach(l => {
+  const i = l.indexOf("="); if (i < 0 || l.trim().startsWith("#")) return;
+  const k = l.slice(0, i).trim().toLowerCase(), d = l.slice(i + 1).trim(); if (k && d) DEF.set(k, d);
+});
+(typeof THESAURUS !== "undefined" ? THESAURUS : "").split("\n").forEach(l => {
+  const i = l.indexOf("="); if (i < 0 || l.trim().startsWith("#")) return;
+  const k = l.slice(0, i).trim().toLowerCase(), [a, b] = l.slice(i + 1).split("|");
+  const list = x => (x || "").split(",").map(t => t.trim()).filter(Boolean);
+  if (list(a).length) SAME.set(k, list(a)); if (list(b).length) OPP.set(k, list(b));
+});
+/* The hint: definition, plus a synonym or opposite where the Vocabulary tab has one. */
+function hintHTML(en) {
+  const k = en.toLowerCase(), out = [];
+  if (DEF.has(k)) out.push(esc(DEF.get(k)));
+  if (SAME.has(k)) out.push(`<span class="muted">similar:</span> ${esc(SAME.get(k).join(", "))}`);
+  if (OPP.has(k)) out.push(`<span class="muted">opposite:</span> ${esc(OPP.get(k).join(", "))}`);
+  return out.join(" &nbsp;·&nbsp; ") || `<span class="muted">No hint for this word.</span>`;
+}
+const defText = en => esc(DEF.get(en.toLowerCase()) || "");
 
 /* ---------- Settings ---------- */
 const GAMES = [
   { id: "mystery", ic: "🟩", name: "Mystery Word", about: "Find the hidden word in 6 tries. Colours tell you which letters are right." },
-  { id: "hunt",    ic: "🌼", name: "Letter Hunt",  about: "Guess the word letter by letter before the flower loses all its petals." },
+  { id: "hunt",    ic: "🌬️", name: "Letter Hunt",  about: "Guess the word letter by letter. Wrong letters blow the dandelion seeds away; right ones grow them back." },
   { id: "wheel",   ic: "🎡", name: "Word Wheel",   about: "Join the letters on the wheel to make words and fill the crossword." }
 ];
-const state = Object.assign({ levels: ["p1"], units: [], game: "mystery", len: 5 }, store.get("wp-settings", {}));
+const state = Object.assign({ levels: ["p1"], game: "mystery", len: 5 }, store.get("wp-settings", {}));
 state.levels = state.levels.filter(id => LEVELS.some(l => l.id === id));
 if (!state.levels.length && LEVELS.length) state.levels = [LEVELS[0].id];
-const save = () => store.set("wp-settings", { levels: state.levels, units: state.units, game: state.game, len: state.len });
+const save = () => store.set("wp-settings", { levels: state.levels, game: state.game, len: state.len });
 const maxN = () => Math.max(...state.levels.map(id => LEVELS.findIndex(l => l.id === id) + 1));
-const pool = (useUnits) => ALL.filter(w => state.levels.includes(w.lvl) && (!useUnits || !state.units.length || state.units.includes(w.unit)));
+const pool = () => ALL.filter(w => state.levels.includes(w.lvl));
 
 function drawSettings() {
   $("#levels").innerHTML = LEVELS.map(l => `<button class="chip" data-l="${l.id}" aria-pressed="${state.levels.includes(l.id)}">${esc(l.title)}</button>`).join("");
-  const showUnits = state.game === "hunt" && state.levels.length === 1;
-  $("#units-box").hidden = !showUnits;
-  if (showUnits) {
-    const L = LEVELS.find(l => l.id === state.levels[0]);
-    state.units = state.units.filter(u => L.units.some(x => x.id === u));
-    $("#units").innerHTML = L.units.map(u => `<button class="chip" data-u="${u.id}" aria-pressed="${state.units.includes(u.id)}">${esc(u.name)}</button>`).join("");
-  }
   $("#games").innerHTML = GAMES.map(g => `<button class="game-card" data-g="${g.id}" aria-pressed="${state.game === g.id}"><div class="ic">${g.ic}</div><div><b>${g.name}</b><span>${g.about}</span></div></button>`).join("");
 }
 document.addEventListener("click", e => {
-  const l = e.target.closest("[data-l]"), u = e.target.closest("[data-u]"), g = e.target.closest("[data-g]");
+  const l = e.target.closest("[data-l]"), g = e.target.closest("[data-g]");
   if (l) {
     const id = l.dataset.l;
     if (state.levels.includes(id)) { if (state.levels.length > 1) state.levels = state.levels.filter(x => x !== id); }
     else state.levels.push(id);
-    state.units = [];
-  } else if (u) {
-    const id = u.dataset.u;
-    state.units = state.units.includes(id) ? state.units.filter(x => x !== id) : state.units.concat(id);
   } else if (g) state.game = g.dataset.g;
   else return;
   save(); drawSettings(); start();
@@ -230,7 +241,6 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-say]
 
 const PRAISE = ["Brilliant!", "Well done!", "Great job!", "Super!", "Fantastic!", "You got it!", "Nice one!", "Excellent!"];
 const KIND = ["So close! Here is the word:", "Good try! The word was:", "Next time! The word was:"];
-const czHint = w => `<span class="muted">Czech:</span> <b>${esc(w.cz)}</b>`;
 let keyHandler = null;
 document.addEventListener("keydown", e => { if (keyHandler && !e.ctrlKey && !e.metaKey && !e.altKey) keyHandler(e); });
 
@@ -247,9 +257,9 @@ function mystery() {
   stage.innerHTML = `
     <div class="stage-head">
       <div class="row"><span class="label" style="margin:0">Letters</span>${lens.map(n => `<button class="chip" data-len="${n}" aria-pressed="${n === N}">${n}</button>`).join("")}</div>
-      <div class="row"><button class="btn ghost" id="m-cz">Czech hint</button><button class="btn ghost" id="m-new">New word</button></div>
+      <div class="row"><button class="btn ghost" id="m-cz">Hint</button><button class="btn ghost" id="m-new">New word</button></div>
     </div>
-    <div class="hint" id="m-hint"><span class="muted">From</span> ${esc(W.lvlTitle)} · ${esc(W.unitName)}</div>
+    <div class="hint" id="m-hint">${esc(W.lvlTitle)}</div>
     <div class="board" id="m-board"></div>
     <div class="msg" id="m-msg"></div>
     <div id="m-end"></div>
@@ -257,7 +267,7 @@ function mystery() {
     <p class="small muted" style="text-align:center;margin:10px 0 0"><span style="color:var(--hit)">■</span> right letter, right place &nbsp; <span style="color:var(--near)">■</span> in the word, wrong place &nbsp; <span style="color:var(--miss)">■</span> not in the word</p>`;
   stage.querySelectorAll("[data-len]").forEach(b => b.onclick = () => { state.len = +b.dataset.len; save(); mystery(); });
   $("#m-new").onclick = mystery;
-  $("#m-cz").onclick = () => { if (czShown) return; czShown = true; $("#m-hint").innerHTML += ` &nbsp;·&nbsp; ${czHint(W)}`; $("#m-cz").disabled = true; };
+  $("#m-cz").onclick = () => { if (czShown) return; czShown = true; $("#m-hint").innerHTML += ` &nbsp;·&nbsp; ${hintHTML(W.en)}`; $("#m-cz").disabled = true; };
 
   const board = $("#m-board");
   board.innerHTML = Array.from({ length: TRIES }, () => `<div class="r" style="grid-template-columns:repeat(${N},auto)">${"<div class='tile'></div>".repeat(N)}</div>`).join("");
@@ -299,7 +309,7 @@ function mystery() {
           done = true;
           $("#m-msg").className = "msg " + (won ? "good" : "");
           $("#m-msg").textContent = won ? pick(PRAISE) : pick(KIND);
-          $("#m-end").innerHTML = `<div class="reveal ${won ? "" : "bad"}"><div class="w">${esc(ans)} ${sayBtn(ans)}</div><div>${esc(W.cz)}</div>
+          $("#m-end").innerHTML = `<div class="reveal ${won ? "" : "bad"}"><div class="w">${esc(ans)} ${sayBtn(ans)}</div><div>${defText(ans)}</div>
             <button class="btn" style="margin-top:10px" id="m-next">Next word</button></div>`;
           $("#m-next").onclick = mystery;
           $("#m-kb").hidden = true;
@@ -311,39 +321,43 @@ function mystery() {
   }
 }
 
-/* =================== 2. Letter Hunt (hangman with a flower) =================== */
-const PETALS = 8;
-function flowerSVG() {
-  let p = "";
-  for (let i = 0; i < PETALS; i++) {
-    const a = i * 360 / PETALS;
-    p += `<g class="petal" data-p="${i}"><ellipse cx="100" cy="52" rx="15" ry="27" fill="${i % 2 ? "#ff8fb1" : "#ffb3c9"}" stroke="#e5658f" stroke-width="2" transform="rotate(${a} 100 88)"/></g>`;
+/* =================== 2. Letter Hunt (a dandelion clock: wrong letter = a seed flies away, right letter = one grows back) =================== */
+const SEEDS = 8;
+function dandelionSVG() {
+  let g = "";
+  for (let i = 0; i < SEEDS; i++) {
+    const a = (i * 360 / SEEDS - 90) * Math.PI / 180, x = 100 + 50 * Math.cos(a), y = 90 + 50 * Math.sin(a);
+    const fx = Math.cos(a), fy = Math.sin(a), px = -fy, py = fx;   // direction out and across
+    let fluff = "";
+    for (let k = -3; k <= 3; k++) { const t = k * 0.32; const ex = x + 16 * (fx * Math.cos(t) - fy * Math.sin(t)), ey = y + 16 * (fy * Math.cos(t) + fx * Math.sin(t)); fluff += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"/>`; }
+    g += `<g class="seed" data-s="${i}" style="--dx:${(fx * 70 + 60).toFixed(0)}px;--dy:${(fy * 40 - 130).toFixed(0)}px">
+      <line x1="${(100 + 12 * fx).toFixed(1)}" y1="${(90 + 12 * fy).toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#b9b39c" stroke-width="1.6"/>
+      <g stroke="#d9d4c3" stroke-width="1.3" stroke-linecap="round">${fluff}</g>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="#cfc8ae"/></g>`;
   }
-  return `<svg viewBox="0 0 200 250" role="img" aria-label="A flower">
-    <path d="M100 110 C 96 160, 104 190, 100 240" stroke="#3c9a5b" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <path d="M100 190 C 70 170, 52 178, 44 196 C 66 204, 86 200, 100 190 Z" fill="#5cbf7a"/>
-    <path d="M101 160 C 130 140, 150 146, 158 164 C 136 172, 116 170, 101 160 Z" fill="#5cbf7a"/>
-    <g>${p}</g>
-    <circle cx="100" cy="88" r="20" fill="#ffd23f" stroke="#e6a800" stroke-width="2"/>
-    <g id="face"><circle cx="93" cy="85" r="2.6" fill="#5a3b00"/><circle cx="107" cy="85" r="2.6" fill="#5a3b00"/>
-    <path id="mouth" d="M92 94 Q100 101 108 94" stroke="#5a3b00" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+  return `<svg viewBox="0 0 200 260" role="img" aria-label="A dandelion clock" style="overflow:visible">
+    <path d="M100 100 C 97 160, 104 200, 100 255" stroke="#4f9a5d" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M100 230 C 78 214, 60 220, 52 236 C 72 242, 88 240, 100 230 Z" fill="#62b574"/>
+    <path d="M101 205 C 124 188, 142 194, 148 208 C 130 215, 114 214, 101 205 Z" fill="#62b574"/>
+    <g>${g}</g>
+    <circle cx="100" cy="90" r="11" fill="#9c8f62"/>
   </svg>`;
 }
 function hunt() {
   const stage = $("#stage");
-  const words = pool(true).filter(w => /[a-z]/i.test(w.en) && w.en.replace(/[^a-z]/gi, "").length >= 3);
-  if (!words.length) { stage.innerHTML = `<p class="muted">No words here. Choose another level or unit.</p>`; return; }
+  const words = pool().filter(w => /[a-z]/i.test(w.en) && w.en.replace(/[^a-z]/gi, "").length >= 3);
+  if (!words.length) { stage.innerHTML = `<p class="muted">No words here. Choose another level.</p>`; return; }
   const W = pick(words);
   const shown = W.en.replace(/\s*\(.*?\)\s*/g, " ").trim();      // "(UK)" notes are not part of the word
   const letters = new Set([...shown.toLowerCase()].filter(c => /[a-z]/.test(c)));
-  const guessed = new Set(); let wrong = 0, done = false, czShown = false;
+  const guessed = new Set(), gone = []; let done = false, hintShown = false;
   stage.innerHTML = `
     <div class="stage-head">
-      <div class="hint"><span class="muted">Topic:</span> ${esc(W.lvlTitle)} · ${esc(W.unitName)} &nbsp;·&nbsp; <span id="h-count"></span><span id="h-cz"></span></div>
-      <div class="row"><button class="btn ghost" id="h-czb">Czech hint</button><button class="btn ghost" id="h-new">New word</button></div>
+      <div class="hint" id="h-hint">${esc(W.lvlTitle)} &nbsp;·&nbsp; <span id="h-count"></span></div>
+      <div class="row"><button class="btn ghost" id="h-hb">Hint</button><button class="btn ghost" id="h-new">New word</button></div>
     </div>
     <div class="hunt">
-      <div id="h-flower">${flowerSVG()}</div>
+      <div id="h-flower">${dandelionSVG()}</div>
       <div>
         <div class="slots" id="h-slots"></div>
         <div class="msg" id="h-msg"></div>
@@ -355,13 +369,14 @@ function hunt() {
   const nLetters = shown.replace(/[^a-z]/gi, "").length, nWords = shown.split(/\s+/).length;
   $("#h-count").textContent = nWords > 1 ? `${nWords} words, ${nLetters} letters` : `${nLetters} letters`;
   $("#h-new").onclick = hunt;
-  $("#h-czb").onclick = () => { if (czShown) return; czShown = true; $("#h-cz").innerHTML = ` &nbsp;·&nbsp; ${czHint(W)}`; $("#h-czb").disabled = true; };
+  $("#h-hb").onclick = () => { if (hintShown) return; hintShown = true; $("#h-hint").innerHTML += ` &nbsp;·&nbsp; ${hintHTML(W.en)}`; $("#h-hb").disabled = true; };
+  const seedsLeft = () => SEEDS - gone.length;
   function drawSlots(reveal) {
     $("#h-slots").innerHTML = shown.split(/\s+/).map(word => `<div class="wd">${[...word].map(c => {
       const isL = /[a-z]/i.test(c), got = guessed.has(c.toLowerCase());
       return `<div class="slot ${isL ? "" : "sym"} ${isL && !got && reveal ? "lost" : ""}">${!isL || got || reveal ? esc(c) : ""}</div>`;
     }).join("")}</div>`).join("");
-    $("#h-left").textContent = done ? "" : `Petals left: ${PETALS - wrong}`;
+    $("#h-left").textContent = done ? "" : `Seeds left: ${seedsLeft()} of ${SEEDS}`;
   }
   function drawAbc() {
     $("#h-abc").innerHTML = [..."abcdefghijklmnopqrstuvwxyz"].map(c => {
@@ -372,22 +387,29 @@ function hunt() {
   drawSlots(false); drawAbc();
   $("#h-abc").onclick = e => { const b = e.target.closest("[data-h]"); if (b) guess(b.dataset.h); };
   keyHandler = e => { if (done && e.key === "Enter") { hunt(); e.preventDefault(); } else if (/^[a-z]$/i.test(e.key)) { guess(e.key.toLowerCase()); e.preventDefault(); } };
+  function flyAway() {
+    const left = [...Array(SEEDS).keys()].filter(i => !gone.includes(i));
+    const i = pick(left); gone.push(i);
+    $(`#h-flower [data-s="${i}"]`).classList.add("fly");
+  }
+  function growBack() {
+    if (!gone.length) return;
+    const i = gone.pop(), el = $(`#h-flower [data-s="${i}"]`);
+    el.classList.add("still"); el.classList.remove("fly"); el.classList.add("sprout");
+    void el.getBoundingClientRect();
+    el.classList.remove("still"); el.classList.remove("sprout");
+  }
   function guess(c) {
     if (done || guessed.has(c)) return;
     guessed.add(c);
     $("#h-msg").textContent = ""; $("#h-msg").className = "msg";
-    if (!letters.has(c)) {
-      const p = $(`#h-flower [data-p="${wrong}"]`); if (p) p.classList.add("fall");
-      wrong++;
-      if (wrong >= PETALS - 2) $("#mouth").setAttribute("d", "M92 97 Q100 97 108 97");
-    }
-    const won = [...letters].every(l => guessed.has(l)), lost = wrong >= PETALS;
+    if (letters.has(c)) growBack(); else flyAway();
+    const won = [...letters].every(l => guessed.has(l)), lost = seedsLeft() === 0;
     if (won || lost) {
       done = true;
-      if (lost) $("#mouth").setAttribute("d", "M93 98 Q100 92 107 98");
       $("#h-msg").className = "msg " + (won ? "good" : "");
       $("#h-msg").textContent = won ? pick(PRAISE) : pick(KIND);
-      $("#h-end").innerHTML = `<div class="reveal ${won ? "" : "bad"}"><div class="w">${esc(shown)} ${sayBtn(shown)}</div><div>${esc(W.cz)}</div>
+      $("#h-end").innerHTML = `<div class="reveal ${won ? "" : "bad"}"><div class="w">${esc(shown)} ${sayBtn(shown)}</div><div>${defText(W.en)}</div>
         <button class="btn" style="margin-top:10px" id="h-next">Next word</button></div>`;
       $("#h-next").onclick = hunt;
       $("#h-abc").hidden = true;
@@ -487,8 +509,8 @@ function wheel() {
       <div>
         <div class="typed" id="w-typed"></div>
         <svg class="wheel" id="w-wheel" viewBox="0 0 300 300"></svg>
-        <div class="row" style="justify-content:center;margin-top:6px"><button class="btn ghost" id="w-mix">🔀 Mix letters</button></div>
-        <p class="small muted" style="text-align:center;margin:6px 0 0">Drag across the letters, or tap them and tap ✓.</p>
+        <div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost" id="w-del" aria-label="Delete last letter">⌫ Delete</button><button class="btn" id="w-check">✓ Check</button><button class="btn ghost" id="w-mix">🔀 Mix</button></div>
+        <p class="small muted" style="text-align:center;margin:6px 0 0">Slide your finger (or mouse) across the letters. Or tap the letters one by one and press Check.</p>
       </div>
     </div>
     <div class="panel" style="margin:14px 0 0"><div class="label">Words you found</div><ul class="found" id="w-found"><li class="muted">None yet.</li></ul></div>`;
@@ -508,7 +530,7 @@ function wheel() {
   }
   function drawFound() {
     const all = [...found, ...extra];
-    $("#w-found").innerHTML = all.length ? all.map(w => `<li><b>${esc(w)}</b> ${sayBtn(w)} <span class="muted">${esc(BY_EN.get(w) ? BY_EN.get(w).cz : "")}</span>${extra.has(w) ? ` <span class="small muted">(bonus)</span>` : ""}</li>`).join("") : `<li class="muted">None yet.</li>`;
+    $("#w-found").innerHTML = all.length ? all.map(w => `<li><b>${esc(w)}</b> ${sayBtn(w)} <span class="muted">${defText(w)}</span>${extra.has(w) ? ` <span class="small muted">(bonus)</span>` : ""}</li>`).join("") : `<li class="muted">None yet.</li>`;
   }
   /* the wheel */
   const svg = $("#w-wheel"), R = 105, C = 150;
@@ -563,10 +585,10 @@ function wheel() {
     if (found.has(w) || extra.has(w)) { msg.textContent = `You already have “${w}”.`; return; }
     if (targets.has(w)) {
       found.add(w); drawGrid(w); drawFound();
-      msg.className = "msg good"; msg.textContent = `${pick(PRAISE)} ${w} = ${BY_EN.get(w).cz}`;
+      msg.className = "msg good"; msg.textContent = `${pick(PRAISE)} You found “${w}”.`;
       if (found.size === targets.size) finish();
     } else if (P.bonus.includes(w)) {
-      extra.add(w); drawFound(); msg.className = "msg good"; msg.textContent = `Bonus word! ${w} = ${BY_EN.get(w).cz}`;
+      extra.add(w); drawFound(); msg.className = "msg good"; msg.textContent = `Bonus word: “${w}”!`;
     } else { msg.className = "msg bad"; msg.textContent = `“${w}” is not one of our words. Try another.`; }
   }
   function finish() {
@@ -574,6 +596,8 @@ function wheel() {
     $("#w-end").innerHTML = `<div class="reveal"><div class="w">Puzzle ${idx + 1} done!</div><button class="btn" style="margin-top:8px" id="w-next">${idx + 1 < list.length ? "Next puzzle" : "Start again"}</button></div>`;
     $("#w-next").onclick = wheel; $("#w-tip").disabled = true;
   }
+  $("#w-check").onclick = () => { if (path.length) submit(); };
+  $("#w-del").onclick = () => { path.pop(); tapMode = path.length > 0; paintPath(); };
   $("#w-mix").onclick = () => { letters = shuffle(letters); path = []; drawWheel(); };
   $("#w-skip").onclick = () => { prog[key] = (idx + 1) % list.length; store.set("wp-wheel", prog); wheel(); };
   $("#w-tip").onclick = () => {
