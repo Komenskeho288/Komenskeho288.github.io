@@ -50,6 +50,21 @@
     "@media print{.kt-bar{display:none}}";
   document.head.appendChild(css);
 
+  /* Page colour: each section gets the colour of its puzzle piece on the home page.
+     The home page shuffles the pieces on every visit and saves the new colours in "kt-col",
+     so the colours here follow it. Playtime is not in the puzzle, so it keeps its own colour. */
+  var COLOURS = { Listening: "#1E88FF", Reading: "#FF8C1A", Vocabulary: "#16B85A",
+                  Speaking: "#FF3D68", Grammar: "#9B4DFF", Playtime: "#FFB300" };
+  try { var saved = JSON.parse(localStorage.getItem("kt-col") || "{}");
+        for (var k in saved) if (COLOURS[k] && /^#[0-9a-f]{6}$/i.test(saved[k])) COLOURS[k] = saved[k]; } catch (e) {}
+  var col = current && COLOURS[current.name];
+  if (col) document.documentElement.style.setProperty("--kt-col", col);
+  /* Text on the band: white where it is easy to read, otherwise dark. */
+  var lum = function (h) { return [1, 3, 5].reduce(function (t, i, n) {
+    var c = parseInt(h.substr(i, 2), 16) / 255; c = c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    return t + c * [0.2126, 0.7152, 0.0722][n]; }, 0); };
+  var bandInk = col && 1.05 / (lum(col) + 0.05) >= 3 ? "#fff" : "#14213d";
+
   var bar = document.createElement("nav");
   bar.className = "kt-bar";
   bar.setAttribute("aria-label", "English practice sites");
@@ -66,6 +81,52 @@
     bar.appendChild(a);
   });
   document.body.insertBefore(bar, document.body.firstChild);
+
+  /* Coloured band at the top of the page, behind the title and the line under it.
+     Speaking has its own band (it uses --kt-col), so it needs nothing here. */
+  if (col) {
+    var bc = document.createElement("style");
+    bc.textContent = ".kt-bar a.kt-on{background:" + col + ";color:" + bandInk + "}" +
+      ".kt-inband{color:" + bandInk + "!important}";
+    document.head.appendChild(bc);
+  }
+  /* Coloured band at the top of every tab: only the title and the line under it sit on it.
+     BAND_H is the band's height from the top of the page, the same on every tab, so the tabs
+     look alike. If a title and its line need more room (on phones), the band grows to fit. */
+  var BAND_H = 250, BAND_H_PHONE = 0;
+  if (col) {
+    var band = function () {
+      var h1 = document.querySelector("h1");
+      if (!h1) return;
+      var nx = h1.nextElementSibling, last = nx && nx.tagName === "P" ? nx : h1;
+      h1.classList.add("kt-inband"); last.classList.add("kt-inband");
+      last.style.paddingBottom = "";
+      var toc = document.querySelector(".toc-side");
+      if (toc) toc.style.marginTop = "";
+      var y = window.scrollY;
+      var need = last.getBoundingClientRect().bottom + y + 22;
+      var bottom = Math.round(Math.max(need, window.innerWidth >= 700 ? BAND_H : BAND_H_PHONE));
+      /* Push what comes next below the band. */
+      var after = last.nextElementSibling || (last.parentNode && last.parentNode.nextElementSibling);
+      if (after) {
+        var gap = bottom + 24 - (after.getBoundingClientRect().top + y);
+        if (gap > 0) last.style.paddingBottom = gap + "px";
+      }
+      if (toc && toc.getBoundingClientRect().left < h1.getBoundingClientRect().left) {
+        var tg = bottom + 4 - (toc.getBoundingClientRect().top + y);
+        if (tg > 0) toc.style.marginTop = (tg - 20) + "px";
+      }
+      var st = document.body.style;
+      st.setProperty("background-image", "linear-gradient(" + col + "," + col + ")", "important");
+      st.setProperty("background-size", "100% " + bottom + "px", "important");
+      st.setProperty("background-repeat", "no-repeat", "important");
+    };
+    band();
+    window.addEventListener("resize", band);
+    window.addEventListener("load", band);
+    var queued = false, later = function () { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; band(); }); } };
+    if (window.ResizeObserver) new ResizeObserver(later).observe(document.body);
+  }
 
   /* ================= The app: install, offline, unsent work ================= */
   function app(bar) {
