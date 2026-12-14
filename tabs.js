@@ -10,7 +10,7 @@
     { name: "Vocabulary", icon: "🔤", path: "/English_Vocabulary/" },
     { name: "Grammar",    icon: "✏️", path: "/English_Grammar/" },
     { name: "Speaking",   icon: "🎤", path: "/English_Speaking/" },
-    { name: "Word Play",  icon: "🧩", path: "/Word_Play/" }
+    { name: "Playtime",   icon: "🧩", path: "/Playtime/" }
   ];
 
   /* The app (install + works without the Internet). LIVE = false: only devices that opened

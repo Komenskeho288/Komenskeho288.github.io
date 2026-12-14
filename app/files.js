@@ -14,7 +14,7 @@
       core: ["", "app.js", "engine.js", "words.txt", "sets/a1.txt", "sets/a2.txt", "sets/b1.txt", "sets/b2.txt"] },
     { key: "S", name: "Speaking",   path: "/English_Speaking/",   data: "prompts.js", avg: 0.02,
       core: ["", "prompts.js", "teachers.js", "audio/manifest.json"] },
-    { key: "W", name: "Word Play",  path: "/Word_Play/",
+    { key: "W", name: "Playtime",   path: "/Playtime/",
       core: [""] }
   ];
   var HUB = ["/", "/tabs.js", "/manifest.webmanifest", "/app/", "/app/files.js",
