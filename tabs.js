@@ -87,21 +87,35 @@
   if (col) {
     var bc = document.createElement("style");
     bc.textContent = ".kt-bar a.kt-on{background:" + col + ";color:" + bandInk + "}" +
-      ".kt-inband{color:" + bandInk + "!important}.kt-inband *{color:inherit!important}";
+      ".kt-inband{color:" + bandInk + "!important}";
     document.head.appendChild(bc);
   }
-  if (col && current.name !== "Speaking") {
+  /* Coloured band at the top of every tab: only the title and the line under it sit on it.
+     BAND_H is the band's height from the top of the page, the same on every tab, so the tabs
+     look alike. If a title and its line need more room (on phones), the band grows to fit. */
+  var BAND_H = 250, BAND_H_PHONE = 0;
+  if (col) {
     var band = function () {
       var h1 = document.querySelector("h1");
       if (!h1) return;
-      var last = h1, next = h1.nextElementSibling;
-      if (next && next.tagName === "P") last = next;
-      [h1, last].forEach(function (e) { e.classList.add("kt-inband"); });
+      var nx = h1.nextElementSibling, last = nx && nx.tagName === "P" ? nx : h1;
+      h1.classList.add("kt-inband"); last.classList.add("kt-inband");
+      last.style.paddingBottom = "";
       var toc = document.querySelector(".toc-side");
       if (toc) toc.style.marginTop = "";
-      var bottom = Math.round(last.getBoundingClientRect().bottom + window.scrollY + 22);
-      if (toc) { var gap = bottom + 4 - (toc.getBoundingClientRect().top + window.scrollY);
-                 if (gap > 0 && toc.getBoundingClientRect().left < h1.getBoundingClientRect().left) toc.style.marginTop = (gap - 20) + "px"; }
+      var y = window.scrollY;
+      var need = last.getBoundingClientRect().bottom + y + 22;
+      var bottom = Math.round(Math.max(need, window.innerWidth >= 700 ? BAND_H : BAND_H_PHONE));
+      /* Push what comes next below the band. */
+      var after = last.nextElementSibling || (last.parentNode && last.parentNode.nextElementSibling);
+      if (after) {
+        var gap = bottom + 24 - (after.getBoundingClientRect().top + y);
+        if (gap > 0) last.style.paddingBottom = gap + "px";
+      }
+      if (toc && toc.getBoundingClientRect().left < h1.getBoundingClientRect().left) {
+        var tg = bottom + 4 - (toc.getBoundingClientRect().top + y);
+        if (tg > 0) toc.style.marginTop = (tg - 20) + "px";
+      }
       var st = document.body.style;
       st.setProperty("background-image", "linear-gradient(" + col + "," + col + ")", "important");
       st.setProperty("background-size", "100% " + bottom + "px", "important");
@@ -110,7 +124,8 @@
     band();
     window.addEventListener("resize", band);
     window.addEventListener("load", band);
-    if (window.ResizeObserver) new ResizeObserver(band).observe(document.body);
+    var queued = false, later = function () { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; band(); }); } };
+    if (window.ResizeObserver) new ResizeObserver(later).observe(document.body);
   }
 
   /* ================= The app: install, offline, unsent work ================= */
