@@ -50,6 +50,30 @@
     "@media print{.kt-bar{display:none}}";
   document.head.appendChild(css);
 
+  /* Page colour: each section gets the colour of its puzzle piece on the home page.
+     The home page shuffles the pieces on every visit and saves the new colours in "kt-col",
+     so the colours here follow it. Playtime is not in the puzzle, so it keeps its own colour. */
+  var COLOURS = { Listening: "#1E88FF", Reading: "#FF8C1A", Vocabulary: "#16B85A",
+                  Speaking: "#FF3D68", Grammar: "#9B4DFF", Playtime: "#FFB300" };
+  try { var saved = JSON.parse(localStorage.getItem("kt-col") || "{}");
+        for (var k in saved) if (COLOURS[k] && /^#[0-9a-f]{6}$/i.test(saved[k])) COLOURS[k] = saved[k]; } catch (e) {}
+  var col = current && COLOURS[current.name];
+  if (col) {
+    var tint = function (p) { /* fallback for old browsers: colour mixed with white */
+      return "#" + [1, 3, 5].map(function (i) {
+        var v = Math.round(parseInt(col.substr(i, 2), 16) * p + 255 * (1 - p));
+        return ("0" + v.toString(16)).slice(-2); }).join("");
+    };
+    document.documentElement.style.setProperty("--kt-col", col);
+    var pc = document.createElement("style");
+    pc.textContent =
+      "body{background:" + tint(0.22) + "!important;" +
+      "background:color-mix(in srgb," + col + " 22%,var(--bg,#fff))!important}" +
+      ".kt-bar a.kt-on{background:" + tint(0.22) + ";background:color-mix(in srgb," + col + " 22%,var(--bg,#fff));" +
+      "color:var(--ink,#1f3a5f);box-shadow:inset 0 4px 0 " + col + "}";
+    document.head.appendChild(pc);
+  }
+
   var bar = document.createElement("nav");
   bar.className = "kt-bar";
   bar.setAttribute("aria-label", "English practice sites");

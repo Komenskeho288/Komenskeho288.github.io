@@ -58,6 +58,8 @@ slots.forEach(function(k,i){var x=sec[order[i]];cur[k]=x.k;
   if(!x.href){var t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','soon');t.setAttribute('x',nm.getAttribute('x'));
    t.setAttribute('y',+nm.getAttribute('y')+(+nm.getAttribute('font-size'))+4);t.setAttribute('font-size','12');t.setAttribute('font-weight','700');t.setAttribute('fill','#fff');
    t.setAttribute('text-anchor','middle');t.setAttribute('opacity','.9');t.textContent='coming soon';nm.parentNode.appendChild(t)}})});
+// Save the colours so every tab can use the colour of its piece as its background (tabs.js).
+try{var KC={};slots.forEach(function(k){var x=sec[cur[k]];KC[x.nm]=x.col});localStorage.setItem('kt-col',JSON.stringify(KC))}catch(e){}
 function hi(k){ps.forEach(function(p){p.classList.toggle('on',p.dataset.k===k)});cap.innerHTML=k?D[cur[k]]:'Tap a piece to start.'}
 ps.forEach(function(p){p.addEventListener('mouseenter',function(){hi(p.dataset.k)});p.addEventListener('mouseleave',function(){hi(null)});
  var a=p.querySelector('a');a.addEventListener('focus',function(){hi(p.dataset.k)});a.addEventListener('click',function(){if(!a.hasAttribute('href'))hi(p.dataset.k)})});
