@@ -58,21 +58,12 @@
   try { var saved = JSON.parse(localStorage.getItem("kt-col") || "{}");
         for (var k in saved) if (COLOURS[k] && /^#[0-9a-f]{6}$/i.test(saved[k])) COLOURS[k] = saved[k]; } catch (e) {}
   var col = current && COLOURS[current.name];
-  if (col) {
-    var tint = function (p) { /* fallback for old browsers: colour mixed with white */
-      return "#" + [1, 3, 5].map(function (i) {
-        var v = Math.round(parseInt(col.substr(i, 2), 16) * p + 255 * (1 - p));
-        return ("0" + v.toString(16)).slice(-2); }).join("");
-    };
-    document.documentElement.style.setProperty("--kt-col", col);
-    var pc = document.createElement("style");
-    pc.textContent =
-      "body{background:" + tint(0.22) + "!important;" +
-      "background:color-mix(in srgb," + col + " 22%,var(--bg,#fff))!important}" +
-      ".kt-bar a.kt-on{background:" + tint(0.22) + ";background:color-mix(in srgb," + col + " 22%,var(--bg,#fff));" +
-      "color:var(--ink,#1f3a5f);box-shadow:inset 0 4px 0 " + col + "}";
-    document.head.appendChild(pc);
-  }
+  if (col) document.documentElement.style.setProperty("--kt-col", col);
+  /* Text on the band: white where it is easy to read, otherwise dark. */
+  var lum = function (h) { return [1, 3, 5].reduce(function (t, i, n) {
+    var c = parseInt(h.substr(i, 2), 16) / 255; c = c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    return t + c * [0.2126, 0.7152, 0.0722][n]; }, 0); };
+  var bandInk = col && 1.05 / (lum(col) + 0.05) >= 3 ? "#fff" : "#14213d";
 
   var bar = document.createElement("nav");
   bar.className = "kt-bar";
@@ -90,6 +81,37 @@
     bar.appendChild(a);
   });
   document.body.insertBefore(bar, document.body.firstChild);
+
+  /* Coloured band at the top of the page, behind the title and the line under it.
+     Speaking has its own band (it uses --kt-col), so it needs nothing here. */
+  if (col) {
+    var bc = document.createElement("style");
+    bc.textContent = ".kt-bar a.kt-on{background:" + col + ";color:" + bandInk + "}" +
+      ".kt-inband{color:" + bandInk + "!important}.kt-inband *{color:inherit!important}";
+    document.head.appendChild(bc);
+  }
+  if (col && current.name !== "Speaking") {
+    var band = function () {
+      var h1 = document.querySelector("h1");
+      if (!h1) return;
+      var last = h1, next = h1.nextElementSibling;
+      if (next && next.tagName === "P") last = next;
+      [h1, last].forEach(function (e) { e.classList.add("kt-inband"); });
+      var toc = document.querySelector(".toc-side");
+      if (toc) toc.style.marginTop = "";
+      var bottom = Math.round(last.getBoundingClientRect().bottom + window.scrollY + 22);
+      if (toc) { var gap = bottom + 4 - (toc.getBoundingClientRect().top + window.scrollY);
+                 if (gap > 0 && toc.getBoundingClientRect().left < h1.getBoundingClientRect().left) toc.style.marginTop = (gap - 20) + "px"; }
+      var st = document.body.style;
+      st.setProperty("background-image", "linear-gradient(" + col + "," + col + ")", "important");
+      st.setProperty("background-size", "100% " + bottom + "px", "important");
+      st.setProperty("background-repeat", "no-repeat", "important");
+    };
+    band();
+    window.addEventListener("resize", band);
+    window.addEventListener("load", band);
+    if (window.ResizeObserver) new ResizeObserver(band).observe(document.body);
+  }
 
   /* ================= The app: install, offline, unsent work ================= */
   function app(bar) {
