@@ -106,7 +106,7 @@
       var toc = document.querySelector(".toc-side");
       if (toc) toc.style.marginTop = "";
       var y = window.scrollY;
-      var need = last.getBoundingClientRect().bottom + y + 22;
+      var need = last.getBoundingClientRect().bottom - parseFloat(getComputedStyle(last).paddingBottom) + y + 22;
       var bottom = Math.round(Math.max(need, window.innerWidth >= 700 ? BAND_H : BAND_H_PHONE));
       /* Push what comes next below the band. */
       var after = last.nextElementSibling || (last.parentNode && last.parentNode.nextElementSibling);
