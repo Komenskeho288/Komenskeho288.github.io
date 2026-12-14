@@ -100,17 +100,19 @@
       if (!h1) return;
       var nx = h1.nextElementSibling, last = nx && nx.tagName === "P" ? nx : h1;
       h1.classList.add("kt-inband"); last.classList.add("kt-inband");
-      last.style.paddingBottom = "";
+      /* An inline line (text on the same row as the title) can't take padding: use its box. */
+      var pad = /^inline/.test(getComputedStyle(last).display) ? last.parentNode : last;
+      last.style.paddingBottom = ""; pad.style.paddingBottom = "";
       var toc = document.querySelector(".toc-side");
       if (toc) toc.style.marginTop = "";
       var y = window.scrollY;
-      var need = last.getBoundingClientRect().bottom + y + 22;
+      var need = last.getBoundingClientRect().bottom - parseFloat(getComputedStyle(last).paddingBottom) + y + 22;
       var bottom = Math.round(Math.max(need, window.innerWidth >= 700 ? BAND_H : BAND_H_PHONE));
       /* Push what comes next below the band. */
       var after = last.nextElementSibling || (last.parentNode && last.parentNode.nextElementSibling);
       if (after) {
         var gap = bottom + 24 - (after.getBoundingClientRect().top + y);
-        if (gap > 0) last.style.paddingBottom = gap + "px";
+        if (gap > 0) pad.style.paddingBottom = (parseFloat(getComputedStyle(pad).paddingBottom) + gap) + "px";
       }
       if (toc && toc.getBoundingClientRect().left < h1.getBoundingClientRect().left) {
         var tg = bottom + 4 - (toc.getBoundingClientRect().top + y);

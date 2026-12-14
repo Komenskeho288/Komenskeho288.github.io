@@ -156,6 +156,12 @@ button:disabled { cursor: default; opacity: 0.5; }
 .wc.found { background: #ffd23f; color: #15203a; } .wc.sel { background: var(--accent); color: var(--surface); }
 .ws-list { margin: 6px 0 0; padding-left: 1.3em; font-size: .95rem; } .ws-list li { margin-bottom: 4px; } .ws-list li.got b { text-decoration: line-through; color: var(--good); }
 footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
+
+/* Coloured top band (the shared tab bar keeps it in the puzzle colour). Set here too so the page
+   opens with the band already in place, without a jump. */
+@media (min-width:700px){body{background-image:linear-gradient(#FFB300,#FFB300);background-size:100% 250px;background-repeat:no-repeat}
+ .wrap>header .tagline{padding-bottom:102px}}
+.wrap>header .brand,.wrap>header .tagline{color:#14213d}
 </style>
 </head>
 <body>
