@@ -132,6 +132,29 @@ button:disabled { cursor: default; opacity: 0.5; }
 .found { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.92rem; columns: 2 300px; column-gap: 20px; }
 .found li { break-inside: avoid; }
 .found b { font-family: var(--font-display); }
+/* Word groups */
+.grp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 640px; margin: 0 auto; }
+.gt { min-height: 64px; border: 0; border-radius: 10px; background: var(--key); font-weight: 600; font-size: clamp(.78rem, 2.6vw, 1rem); padding: 6px; overflow-wrap: anywhere; }
+.gt[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.gdone { max-width: 640px; margin: 0 auto 8px; border-radius: 10px; padding: 10px; text-align: center; color: #15203a; }
+.gdone b { display: block; font-family: var(--font-display); font-size: 1.05rem; } .gdone span { font-size: .9rem; }
+/* Memory pairs */
+.mem { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 700px; margin: 0 auto; }
+@media (max-width: 560px) { .mem { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.card { position: relative; min-height: 104px; border: 0; border-radius: 12px; padding: 0; background: transparent; perspective: 800px; }
+.card .back, .card .face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; padding: 6px; backface-visibility: hidden; transition: transform .45s; }
+.card .back { background: var(--accent); color: var(--surface); font-family: var(--font-display); font-size: 2rem; font-weight: 800; }
+.card .face { background: var(--surface); border: 2px solid var(--accent); transform: rotateY(180deg); font-size: .8rem; line-height: 1.25; }
+.card .face.w { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
+.card.up .back { transform: rotateY(180deg); } .card.up .face { transform: rotateY(0); }
+.card.matched .face { background: var(--good-soft); border-color: var(--good); }
+/* Word search */
+.ws-wrap { display: grid; grid-template-columns: minmax(0, 460px) 1fr; gap: 18px; align-items: start; }
+@media (max-width: 700px) { .ws-wrap { grid-template-columns: 1fr; } }
+.ws { display: grid; gap: 2px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.wc { aspect-ratio: 1; display: grid; place-items: center; border-radius: 6px; background: var(--accent-soft); font-family: var(--font-display); font-weight: 800; font-size: clamp(.9rem, 3.6vw, 1.3rem); text-transform: uppercase; cursor: pointer; }
+.wc.found { background: #ffd23f; color: #15203a; } .wc.sel { background: var(--accent); color: var(--surface); }
+.ws-list { margin: 6px 0 0; padding-left: 1.3em; font-size: .95rem; } .ws-list li { margin-bottom: 4px; } .ws-list li.got b { text-decoration: line-through; color: var(--good); }
 footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
 </style>
 </head>
@@ -155,6 +178,7 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
 
 <script src="/English_Vocabulary/words.js"></script>
 <script src="/English_Vocabulary/definitions.js"></script>
+<script src="/English_Vocabulary/groups.js"></script>
 <script src="/English_Vocabulary/thesaurus.js"></script>
 <script>
 "use strict";
@@ -214,13 +238,16 @@ const defText = en => esc(DEF.get(en.toLowerCase()) || "");
 /* ---------- Settings ---------- */
 const GAMES = [
   { id: "mystery", ic: "🟩", name: "Mystery Word", about: "Find the hidden word in 6 tries. Colours tell you which letters are right." },
-  { id: "hunt",    ic: "🌬️", name: "Letter Hunt",  about: "Guess the word letter by letter. Wrong letters blow the dandelion seeds away; right ones grow them back." },
-  { id: "wheel",   ic: "🎡", name: "Word Wheel",   about: "Join the letters on the wheel to make words and fill the crossword." }
+  { id: "hunt",    ic: "🌼", name: "Letter Hunt",  about: "Guess the word letter by letter. Wrong letters blow the dandelion seeds away; right ones grow them back." },
+  { id: "wheel",   ic: "🎡", name: "Word Wheel",   about: "Join the letters on the wheel to make words and fill the crossword." },
+  { id: "groups",  ic: "🧺", name: "Word Groups",  about: "Sort 16 words into 4 groups that belong together." },
+  { id: "memory",  ic: "🃏", name: "Memory Pairs", about: "Turn over cards to match each word with its meaning or its opposite." },
+  { id: "search",  ic: "🔍", name: "Word Search",  about: "Find the hidden words in a square of letters." }
 ];
-const state = Object.assign({ levels: ["p1"], game: "mystery", len: 5 }, store.get("wp-settings", {}));
+const state = Object.assign({ levels: ["p1"], game: "mystery", len: 5, memMode: "meaning", searchClue: "words" }, store.get("wp-settings", {}));
 state.levels = state.levels.filter(id => LEVELS.some(l => l.id === id));
 if (!state.levels.length && LEVELS.length) state.levels = [LEVELS[0].id];
-const save = () => store.set("wp-settings", { levels: state.levels, game: state.game, len: state.len });
+const save = () => store.set("wp-settings", { levels: state.levels, game: state.game, len: state.len, memMode: state.memMode, searchClue: state.searchClue });
 const maxN = () => Math.max(...state.levels.map(id => LEVELS.findIndex(l => l.id === id) + 1));
 const pool = () => ALL.filter(w => state.levels.includes(w.lvl));
 
@@ -649,11 +676,198 @@ function wheel() {
   drawGrid(); drawWheel(); drawFound();
 }
 
+/* Words a student knows: everything up to the highest level they chose. */
+const upToLevel = () => { const n = maxN(); return ALL.filter(w => w.n <= n); };
+const LV = new Map(ALL.map(w => [w.en.toLowerCase(), w]));
+
+/* =================== 4. Word Groups (16 words, 4 hidden groups) =================== */
+const GROUPS = [];
+(typeof WORDGROUPS !== "undefined" ? WORDGROUPS : "").split("\n").forEach(l => {
+  const i = l.indexOf("="); if (i < 0 || l.trim().startsWith("#")) return;
+  const name = l.slice(0, i).trim();
+  let g = GROUPS.find(x => x.name === name); if (!g) GROUPS.push(g = { name, words: [] });
+  l.slice(i + 1).split(",").map(t => t.trim()).filter(Boolean).forEach(t => { const w = LV.get(t.toLowerCase()); if (w) g.words.push(w); });
+});
+/* Groups that are too close to each other never appear in the same puzzle. */
+const CLASH = [["Sports", "Free-time activities", "Adventure sports"], ["Appearance", "Hair and face", "Personality", "Feelings"],
+  ["Cooking", "Housework", "In the kitchen"], ["Natural disasters", "Volcanoes", "Weather", "Environment"], ["TV programmes", "Types of film", "Books and films"],
+  ["Jobs", "Crime"], ["Knights and castles", "Fairy tales"], ["Parts of a house", "Rooms", "Furniture"], ["Fruit", "Vegetables", "Drinks"],
+  ["Pets", "Wild animals", "Baby animals", "Insects"], ["Illnesses", "At the doctor's", "Parts of the body"], ["Days of the week", "Months", "Seasons"],
+  ["Places in town", "Directions", "Signs"], ["Money", "Advertising"], ["Spooky", "Crime"]];
+const clashes = (a, b) => CLASH.some(c => c.includes(a) && c.includes(b));
+const GCOL = ["#ffd23f", "#7fd1a8", "#8fb8ff", "#e9a3ff"];
+function groups() {
+  const stage = $("#stage"), n = maxN();
+  /* groups with words from the chosen levels come first; earlier levels fill up the rest */
+  const fresh = w => state.levels.includes(w.lvl);
+  const avail = shuffle(GROUPS.map(g => ({ name: g.name, words: g.words.filter(w => w.n <= n) })).filter(g => g.words.length >= 4))
+    .map(g => [g, Math.min(4, g.words.filter(fresh).length) + Math.random() * 2]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const chosen = [];
+  for (const g of avail) { if (chosen.length < 4 && !chosen.some(c => clashes(c.name, g.name))) chosen.push(g); }
+  if (chosen.length < 4) { stage.innerHTML = `<p class="muted">Not enough word groups at this level yet. Choose a higher level too.</p>`; return; }
+  const sets = chosen.map((g, gi) => ({ name: g.name, gi, words: shuffle(g.words).sort((a, b) => fresh(b) - fresh(a)).slice(0, 4) }));
+  let tiles = shuffle(sets.flatMap(s => s.words.map(w => ({ w, gi: s.gi })))), sel = [], solved = [], mistakes = 0;
+  stage.innerHTML = `
+    <div class="stage-head"><div class="hint">Find 4 groups of 4 words that belong together. Choose 4 words and press Check.</div>
+      <div class="row"><button class="btn ghost" id="g-new">New puzzle</button></div></div>
+    <div id="g-solved"></div><div class="grp" id="g-grid"></div>
+    <div class="msg" id="g-msg"></div>
+    <div class="row" style="justify-content:center" id="g-btns"><button class="btn ghost" id="g-mix">🔀 Mix</button><button class="btn ghost" id="g-clear">Clear</button><button class="btn" id="g-check">Check</button></div>
+    <p class="small muted" style="text-align:center;margin:8px 0 0" id="g-left"></p>`;
+  $("#g-new").onclick = groups;
+  function draw() {
+    $("#g-solved").innerHTML = solved.map(s => `<div class="gdone" style="background:${GCOL[s.gi]}"><b>${esc(s.name)}</b><span>${s.words.map(w => esc(w.en)).join(", ")}</span></div>`).join("");
+    $("#g-grid").innerHTML = tiles.map((t, i) => `<button class="gt" data-t="${i}" aria-pressed="${sel.includes(i)}">${esc(t.w.en)}</button>`).join("");
+    if ($("#g-check")) $("#g-check").disabled = sel.length !== 4;
+    $("#g-left").textContent = tiles.length ? `Mistakes: ${mistakes}` : "";
+  }
+  $("#g-grid").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; const i = +b.dataset.t;
+    if (sel.includes(i)) sel = sel.filter(x => x !== i); else if (sel.length < 4) sel.push(i); $("#g-msg").textContent = ""; draw(); };
+  $("#g-mix").onclick = () => { const picked = sel.map(i => tiles[i]); tiles = shuffle(tiles); sel = picked.map(p => tiles.indexOf(p)); draw(); };
+  $("#g-clear").onclick = () => { sel = []; draw(); };
+  $("#g-check").onclick = () => {
+    const gs = sel.map(i => tiles[i].gi), msg = $("#g-msg");
+    const counts = {}; gs.forEach(g => counts[g] = (counts[g] || 0) + 1);
+    const best = Math.max(...Object.values(counts));
+    if (best === 4) {
+      const s = sets[gs[0]]; solved.push(s); tiles = tiles.filter((t, i) => !sel.includes(i)); sel = [];
+      msg.className = "msg good"; msg.textContent = pick(PRAISE);
+      if (!tiles.length) { msg.textContent = `${pick(PRAISE)} All four groups found${mistakes ? ` with ${mistakes} mistake${mistakes > 1 ? "s" : ""}` : " with no mistakes"}.`;
+        $("#g-btns").innerHTML = `<button class="btn" id="g-next">Next puzzle</button>`; $("#g-next").onclick = groups; }
+    } else {
+      mistakes++; msg.className = "msg bad"; msg.textContent = best === 3 ? "So close! One word is from another group." : "Not a group. Try again.";
+    }
+    draw();
+  };
+  keyHandler = null;
+  draw();
+}
+
+/* =================== 5. Memory Pairs (turn over two cards and find pairs) =================== */
+function memory() {
+  const stage = $("#stage");
+  const mode = state.memMode || "meaning";
+  let pairs;
+  if (mode === "opposites") {
+    const n = maxN();
+    pairs = shuffle([...OPP.entries()].filter(([k]) => LV.has(k) && LV.get(k).n <= n)).slice(0, 6)
+      .map(([k, o]) => [LV.get(k).en, o[0]]);
+  } else {
+    pairs = shuffle(pool().filter(w => DEF.has(w.en.toLowerCase()) && w.en.length <= 16)).slice(0, 6).map(w => [w.en, DEF.get(w.en.toLowerCase())]);
+  }
+  if (pairs.length < 3) { stage.innerHTML = `<p class="muted">Not enough words here. Choose another level.</p>`; return; }
+  const cards = shuffle(pairs.flatMap(([a, b], i) => [{ t: a, p: i, k: "w" }, { t: b, p: i, k: mode === "opposites" ? "w" : "d" }]));
+  let open = [], done = 0, turns = 0, busy = false;
+  stage.innerHTML = `
+    <div class="stage-head">
+      <div class="row"><button class="chip" data-mm="meaning" aria-pressed="${mode === "meaning"}">Word and meaning</button><button class="chip" data-mm="opposites" aria-pressed="${mode === "opposites"}">Opposites</button></div>
+      <div class="row"><span class="muted small" id="mm-turns"></span><button class="btn ghost" id="mm-new">New cards</button></div>
+    </div>
+    <div class="mem" id="mm-grid">${cards.map((c, i) => `<button class="card" data-c="${i}" aria-label="Card ${i + 1}"><span class="back">?</span><span class="face ${c.k}">${esc(c.t)}</span></button>`).join("")}</div>
+    <div class="msg" id="mm-msg"></div><div id="mm-end"></div>`;
+  stage.querySelectorAll("[data-mm]").forEach(b => b.onclick = () => { state.memMode = b.dataset.mm; memory(); });
+  $("#mm-new").onclick = memory;
+  const turnsTxt = () => $("#mm-turns").textContent = `Turns: ${turns}`;
+  turnsTxt();
+  $("#mm-grid").onclick = e => {
+    const b = e.target.closest("[data-c]"); if (!b || busy || b.classList.contains("up")) return;
+    b.classList.add("up"); open.push(+b.dataset.c);
+    if (open.length < 2) return;
+    turns++; turnsTxt();
+    const [x, y] = open.map(i => cards[i]); const els = open.map(i => $(`[data-c="${i}"]`, stage)); open = [];
+    if (x.p === y.p) {
+      els.forEach(el => el.classList.add("matched")); done++;
+      if (done === pairs.length) { $("#mm-msg").className = "msg good"; $("#mm-msg").textContent = `${pick(PRAISE)} All pairs in ${turns} turns.`;
+        $("#mm-end").innerHTML = `<div style="text-align:center"><button class="btn" id="mm-next">New cards</button></div>`; $("#mm-next").onclick = memory; }
+    } else { busy = true; setTimeout(() => { els.forEach(el => el.classList.remove("up")); busy = false; }, 1300); }
+  };
+  keyHandler = null;
+}
+
+/* =================== 6. Word Search (find the hidden words in a grid of letters) =================== */
+function search() {
+  const stage = $("#stage"), n = maxN();
+  const size = n <= 2 ? 9 : 11;
+  const dirs = [[0, 1], [1, 0]].concat(n >= 3 ? [[1, 1]] : []).concat(n >= 4 ? [[0, -1], [-1, 0], [-1, 1]] : []);
+  const cand = shuffle(pool().filter(w => plain(w) && w.en.length >= 3 && w.en.length <= size - 1));
+  let grid, placed;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    grid = Array.from({ length: size }, () => Array(size).fill("")); placed = [];
+    for (const w of cand) {
+      if (placed.length >= 8) break;
+      if (placed.some(p => p.w.en.includes(w.en) || w.en.includes(p.w.en))) continue;
+      const L = w.en.length;
+      for (let t = 0; t < 60; t++) {
+        const [dr, dc] = pick(dirs), r = Math.floor(Math.random() * size), c = Math.floor(Math.random() * size);
+        const er = r + dr * (L - 1), ec = c + dc * (L - 1);
+        if (er < 0 || er >= size || ec < 0 || ec >= size) continue;
+        let ok = true; for (let i = 0; i < L; i++) { const g = grid[r + dr * i][c + dc * i]; if (g && g !== w.en[i]) { ok = false; break; } }
+        if (!ok) continue;
+        for (let i = 0; i < L; i++) grid[r + dr * i][c + dc * i] = w.en[i];
+        placed.push({ w, r, c, dr, dc, L }); break;
+      }
+    }
+    if (placed.length >= 6) break;
+  }
+  const ABC = "abcdefghijklmnoprstuwy";
+  for (const row of grid) for (let c = 0; c < size; c++) if (!row[c]) row[c] = ABC[Math.floor(Math.random() * ABC.length)];
+  const clue = state.searchClue || "words";
+  const found = new Set();
+  stage.innerHTML = `
+    <div class="stage-head">
+      <div class="row"><span class="label" style="margin:0">Show</span><button class="chip" data-sc="words" aria-pressed="${clue === "words"}">the words</button><button class="chip" data-sc="meanings" aria-pressed="${clue === "meanings"}">only meanings</button></div>
+      <div class="row"><button class="btn ghost" id="s-new">New puzzle</button></div>
+    </div>
+    <div class="ws-wrap">
+      <div class="ws" id="s-grid" style="grid-template-columns:repeat(${size},minmax(0,1fr))">${grid.flatMap((row, r) => row.map((ch, c) => `<div class="wc" data-r="${r}" data-c="${c}">${ch}</div>`)).join("")}</div>
+      <div><div class="label">Find these ${placed.length} words</div><ol class="ws-list" id="s-list"></ol><div class="msg" id="s-msg"></div></div>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">Slide across a word, or tap its first letter and then its last letter. Words go ${n >= 4 ? "in any direction" : n >= 3 ? "across, down and diagonally" : "across and down"}.</p>`;
+  stage.querySelectorAll("[data-sc]").forEach(b => b.onclick = () => { state.searchClue = b.dataset.sc; drawList(); stage.querySelectorAll("[data-sc]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $("#s-new").onclick = search;
+  function drawList() {
+    const cl = state.searchClue || "words";
+    $("#s-list").innerHTML = placed.map(p => { const f = found.has(p.w.en);
+      return `<li class="${f ? "got" : ""}">${f || cl === "words" ? `<b>${esc(p.w.en)}</b>` : ""}${cl === "meanings" || f ? ` <span class="muted">${defText(p.w.en)}</span>` : ""}${f ? " ✓" : ""}</li>`; }).join("");
+  }
+  drawList();
+  const gridEl = $("#s-grid"), cell = (r, c) => gridEl.children[r * size + c];
+  let start = null, line = [];
+  function cellAt(e) { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.classList.contains("wc") ? [+el.dataset.r, +el.dataset.c] : null; }
+  function lineTo(a, b) {
+    const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]), len = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+    if (len && !(a[0] === b[0] || a[1] === b[1] || Math.abs(b[0] - a[0]) === Math.abs(b[1] - a[1]))) return [a];
+    return Array.from({ length: len + 1 }, (_, i) => [a[0] + dr * i, a[1] + dc * i]);
+  }
+  function paint() { gridEl.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); line.forEach(([r, c]) => cell(r, c).classList.add("sel")); }
+  let dragging = false, moved = false;
+  gridEl.addEventListener("pointerdown", e => {
+    const p = cellAt(e); if (!p) return; e.preventDefault();
+    if (start && !dragging && line.length === 1) { line = lineTo(start, p); paint(); finish(); return; }   // second tap
+    dragging = true; moved = false; start = p; line = [p]; paint();
+  });
+  gridEl.addEventListener("pointermove", e => { if (!dragging) return; const p = cellAt(e); if (!p) return; const l = lineTo(start, p); if (l.length > 1) moved = true; line = l; paint(); });
+  addEventListener("pointerup", function up() { if (!document.body.contains(gridEl)) { removeEventListener("pointerup", up); return; }
+    if (!dragging) return; dragging = false; if (moved) finish(); });
+  function finish() {
+    const word = line.map(([r, c]) => grid[r][c]).join(""), msg = $("#s-msg");
+    const hit = placed.find(p => !found.has(p.w.en) && (p.w.en === word || p.w.en === [...word].reverse().join("")) &&
+      line.length === p.L && line.every(([r, c], i) => { const j = p.w.en === word ? i : p.L - 1 - i; return r === p.r + p.dr * j && c === p.c + p.dc * j; }));
+    if (hit) {
+      found.add(hit.w.en); line.forEach(([r, c]) => cell(r, c).classList.add("found"));
+      msg.className = "msg good"; msg.textContent = found.size === placed.length ? `${pick(PRAISE)} You found them all!` : pick(PRAISE);
+      drawList();
+    } else if (line.length > 1) { msg.className = "msg"; msg.textContent = "Not one of the words. Try again."; }
+    start = null; line = []; paint();
+  }
+  keyHandler = null;
+}
+
 /* ---------- Start ---------- */
 function start() {
   keyHandler = null;
   if (!ALL.length) { $("#stage").innerHTML = `<p>The word lists could not be loaded. Please check your Internet connection and reload the page.</p>`; return; }
-  ({ mystery, hunt, wheel })[state.game]();
+  ({ mystery, hunt, wheel, groups, memory, search })[state.game]();
 }
 drawSettings(); start();
 </script>
