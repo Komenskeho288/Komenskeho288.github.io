@@ -101,6 +101,11 @@ button:disabled { cursor: default; opacity: 0.5; }
 #h-flower .leaf { fill: #5aae6b; stroke: #3f8a50; stroke-width: 1; stroke-linejoin: round; transition: fill 1.5s, stroke 1.5s; }
 #h-flower .head { fill: #9c8f62; transition: fill 1.5s; }
 #h-flower .bend { transform-box: view-box; transition: transform 1.6s ease-in-out; }
+#h-flower .bloom { transform-box: view-box; transform-origin: 100px 90px; transform: scale(0) rotate(-60deg); transition: transform 1.3s cubic-bezier(.3,1.4,.5,1); }
+#h-flower .seeds { transition: opacity .6s; }
+#h-flower .bloomed .bloom { transform: scale(1) rotate(0); }
+#h-flower .bloomed .seeds { opacity: 0; }
+#h-flower .bloomed .head { fill: #e89a00; }
 #h-flower .wilt .bend { transform: rotate(var(--bend)); }
 #h-flower .wilt .stem { stroke: #a08a55; } #h-flower .wilt .leaf { fill: #c2a86a; stroke: #8a7342; } #h-flower .wilt .head { fill: #6e5a35; }
 .seed { transform-box: view-box; transform-origin: 100px 90px; transition: transform 1.4s ease-in, opacity 1.4s ease-in; }
@@ -356,7 +361,12 @@ function dandelionSVG(n) {
     .map(([a, l, w]) => `<path class="leaf" d="${dandLeaf(a, l, w)}"/>`).join("");
   /* the stem is 6 pieces inside each other, so it can bend in a smooth curve when the dandelion wilts */
   const tops = [250, 225, 200, 175, 150, 125, 98];
-  let stem = `<g>${g}</g><circle class="head" cx="100" cy="90" r="10"/>`;
+  /* the yellow flower that opens when the word is found */
+  let petals = "";
+  [[40, 30, 7, 0, "#f5b800"], [32, 22, 6, 7, "#ffd23f"], [22, 14, 4.5, 3, "#ffe680"]].forEach(([n, len, w, off, col]) => {
+    for (let i = 0; i < n; i++) petals += `<ellipse cx="100" cy="${90 - len / 2 - 6}" rx="${w / 2}" ry="${len / 2}" fill="${col}" transform="rotate(${off + i * 360 / n} 100 90)"/>`;
+  });
+  let stem = `<g class="seeds">${g}</g><g class="bloom">${petals}</g><circle class="head" cx="100" cy="90" r="10"/>`;
   for (let i = tops.length - 2; i >= 0; i--)
     stem = `<g class="bend" style="transform-origin:100px ${tops[i]}px;--bend:${6 + i * 5}deg"><path class="stem" d="M100 ${tops[i]} L100 ${tops[i + 1] - (i < tops.length - 2 ? 1 : 0)}"/>${stem}</g>`;
   return `<svg viewBox="0 0 200 262" role="img" aria-label="A dandelion clock" style="overflow:visible">
@@ -430,6 +440,7 @@ function hunt() {
     if (won || lost) {
       done = true;
       if (lost) setTimeout(() => $("#h-flower svg").classList.add("wilt"), 900);
+      if (won) setTimeout(() => $("#h-flower svg").classList.add("bloomed"), 300);
       $("#h-msg").className = "msg " + (won ? "good" : "");
       $("#h-msg").textContent = won ? pick(PRAISE) : pick(KIND);
       $("#h-end").innerHTML = `<div class="reveal ${won ? "" : "bad"}"><div class="w">${esc(shown)} ${sayBtn(shown)}</div><div>${defText(W.en)}</div>
