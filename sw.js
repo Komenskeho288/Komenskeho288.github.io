@@ -4,7 +4,7 @@
    - Recordings and pictures: played from the saved copy when there is one; a recording is saved
      the first time it is played. The app page (/app/) can save whole levels in advance.
    Change VERSION after editing this file, so devices pick up the new helper. */
-var VERSION = "2026-12-06a";
+var VERSION = "2026-12-14a";
 importScripts("/app/files.js");
 var F = self.KTFILES;
 var SITE_PATHS = F.SITES.map(function (s) { return s.path.toLowerCase(); });

@@ -13,7 +13,9 @@
     { key: "G", name: "Grammar",    path: "/English_Grammar/",
       core: ["", "app.js", "engine.js", "words.txt", "sets/a1.txt", "sets/a2.txt", "sets/b1.txt", "sets/b2.txt"] },
     { key: "S", name: "Speaking",   path: "/English_Speaking/",   data: "prompts.js", avg: 0.02,
-      core: ["", "prompts.js", "teachers.js", "audio/manifest.json"] }
+      core: ["", "prompts.js", "teachers.js", "audio/manifest.json"] },
+    { key: "W", name: "Word Play",  path: "/Word_Play/",
+      core: [""] }
   ];
   var HUB = ["/", "/tabs.js", "/manifest.webmanifest", "/app/", "/app/files.js",
              "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png", "/icons/apple-touch-icon.png"];
