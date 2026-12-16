@@ -370,7 +370,12 @@ const GAMES = [
   { id: "oddone", grp: "word",  ic: "🐑", name: "Odd One Out",  about: "Three words belong together. Which one doesn't?" },
   { id: "anagram", grp: "word", ic: "🔀", name: "Anagram Race", about: "Put the mixed-up letters in order. How many words can you make before time runs out?" },
   { id: "truefalse", grp: "word", ic: "⚡", name: "True or False", about: "Does the meaning match the word? Answer fast!" },
-  { id: "riddle", grp: "word",  ic: "🦊", name: "Riddles", about: "Choose a letter and guess: animals, things in the house or jobs. With “I” (What am I?) or “it/they”." },
+  { id: "riddle", grp: "word",   ic: "🦊", name: "Animal Riddles 1", about: "What am I? Choose a letter, read the riddle (I am..., I can...) and guess the animal." },
+  { id: "riddleit", grp: "word", ic: "🦉", name: "Animal Riddles 2", about: "What is it? The same animals: It is..., It can..." },
+  { id: "rhouse", grp: "word",   ic: "🛋️", name: "House Riddles 1", about: "What am I? Things and rooms in the house." },
+  { id: "rhouseit", grp: "word", ic: "🚪", name: "House Riddles 2", about: "What is it? Things and rooms in the house." },
+  { id: "rjobs", grp: "word",    ic: "🧑‍🚒", name: "Job Riddles 1", about: "Who am I? I work in..., I help..." },
+  { id: "rjobsit", grp: "word",  ic: "🧑‍🍳", name: "Job Riddles 2", about: "Who are they? They work in..., They help..." },
   { id: "whack", grp: "word",   ic: "🦫", name: "Bop the Beaver", about: "Beavers pop up with words. Bop only the ones from the group. Be quick!" },
   { id: "spell", grp: "sound",   ic: "🐝", name: "Spelling Bee", about: "Listen to letters and numbers and type them. Or press a key and hear its name and an example word." },
   { id: "flip", grp: "grammar",    ic: "🎴", name: "Peekaboo Cards", about: "Funny picture cards with questions. Answer, then turn the card over and check." },
@@ -386,12 +391,11 @@ function pickGroup(id) {
   save(); drawSettings(); start();
 }
 document.addEventListener("click", e => { const p = e.target.closest("[data-grp]"); if (p) pickGroup(p.dataset.grp); });
-const NOWORDS = ["flip", "riddle", "riddleit"];   // games that don't use the word levels
+const NOWORDS = ["flip", "riddle", "riddleit", "rhouse", "rhouseit", "rjobs", "rjobsit"];   // games that don't use the word levels
 const usesLevels = () => !NOWORDS.includes(state.game) && !(state.game === "spell" && (state.sbMode === "keys" || (state.sbWhat || "letters") !== "words"));
 function levelPanel() { const off = !usesLevels(); $("#level-panel").hidden = off; document.body.classList.toggle("nolv", off); }
 const state = Object.assign({ levels: ["p1"], game: "mystery", len: 5, memMode: "meaning", searchClue: "words", anaTime: 90, tfTime: 60 }, store.get("wp-settings", {}));
-if (state.game === "riddleit") { state.game = "riddle"; state.rWho = "o"; }   // the riddles were two games for a short time
-if (state.game === "riddle" && state.grp === "grammar") state.grp = "word";
+if (/^r(iddle|house|jobs)/.test(state.game) && state.grp === "grammar") state.grp = "word";   // the riddles were in Grammar Fun for a short time
 state.levels = state.levels.filter(id => LEVELS.some(l => l.id === id));
 if (!state.levels.length && LEVELS.length) state.levels = [LEVELS[0].id];
 const save = () => store.set("wp-settings", { levels: state.levels, game: state.game, len: state.len, memMode: state.memMode, searchClue: state.searchClue, anaTime: state.anaTime, tfTime: state.tfTime });
@@ -1288,10 +1292,8 @@ function riddleTopics() {
 }
 function riddle() {
   const stage = $("#stage"), topics = riddleTopics();
-  if (state.game === "riddleit") { state.game = "riddle"; state.rWho = "o"; }
-  if (!state.rTopic) state.rTopic = store.get("ar-topic", "animals");
-  if (!state.rWho) state.rWho = store.get("ar-who", "i");
-  const T = topics.find(t => t.id === state.rTopic) || topics[0], it = state.rWho === "o";
+  const g = state.game, it = /it$/.test(g);
+  const T = topics.find(t => t.id === (/^rhouse/.test(g) ? "house" : /^rjobs/.test(g) ? "jobs" : "animals"));
   const all = it ? T.o : T.i, Q = it ? T.qo : T.qi;
   const K = T.key + (it ? (T.id === "animals" ? "-it" : "-o") : "");
   if (all.length < 21) { stage.innerHTML = `<p>The riddles could not be loaded. Please reload the page.</p>`; return; }
@@ -1312,18 +1314,14 @@ function riddle() {
   if (!board || board.length !== n || board.some(c => !byName.has(c.a))) deal();
   const left = () => all.length - seen.length;
   // picture: one emoji, a Peekaboo scene ("emoji x y size; ..."), or nothing
-  const pic = r => !r[1] ? "" : /\s/.test(r[1].trim()) ? picHTML(r[1]) : `<img src="img/${emoCode(r[1])}.svg" alt="" draggable="false">`;
+  const pic = r => !r[1] ? "" : /^my-/.test(r[1]) ? `<img src="img/${esc(r[1])}.svg" alt="" draggable="false">` : /\s/.test(r[1].trim()) ? picHTML(r[1]) : `<img src="img/${emoCode(r[1])}.svg" alt="" draggable="false">`;
   const short = a => a.replace(/^(an?|the) /, "").replace(/ \(.*\)$/, "").replace(/ or an? .*$/, "").replace(/ and .*$/, "");
   stage.innerHTML = `
-    <div class="stage-head">
-      <div class="row">${topics.map(t => `<button class="chip" data-rt="${t.id}" aria-pressed="${t === T}">${esc(t.name)}</button>`).join("")}</div>
-      <div class="row"><button class="chip" data-rw="i" aria-pressed="${!it}">I · ${esc(T.qi)}</button><button class="chip" data-rw="o" aria-pressed="${it}">${T.oName} · ${esc(T.qo)}</button></div>
-    </div>
     <div class="stage-head">
       <div class="row"><span class="label" style="margin:0">Cards</span>${[18, 20, 21].map(k => `<button class="chip" data-rn="${k}" aria-pressed="${k === n}">${k}</button>`).join("")}</div>
       <div class="row"><span class="muted small" id="r-left"></span><button class="btn ghost" id="r-new">New cards</button></div>
     </div>
-    <div class="hint" style="margin-bottom:12px">Choose a letter. Read the riddle and guess. Then show the answer.</div>
+    <div class="hint" style="margin-bottom:12px">Choose a letter. Read the riddle and answer: <b>${esc(Q)}</b> Then show the answer.</div>
     <div class="rgrid" id="r-grid"></div>`;
   function draw() {
     $("#r-left").textContent = `${left()} more in the box`;
@@ -1331,9 +1329,6 @@ function riddle() {
       return `<button class="rcard${c.d ? " done" : ""}${c.d && !r[1] ? " nopic" : ""}" data-rc="${i}" style="--c:${TILECOL[i % TILECOL.length]}" aria-label="Letter ${c.l}${c.d ? ": " + esc(short(c.a)) : ""}">
         <span class="let">${c.d ? `<i>${c.l}</i>${pic(r) || `<b>${esc(short(c.a))}</b>`}` : c.l}</span><span class="nm">${c.d ? esc(short(c.a)) : ""}</span></button>`; }).join("");
   }
-  const save2 = () => { store.set("ar-topic", state.rTopic); store.set("ar-who", state.rWho); };
-  stage.querySelectorAll("[data-rt]").forEach(b => b.onclick = () => { state.rTopic = b.dataset.rt; save2(); riddle(); });
-  stage.querySelectorAll("[data-rw]").forEach(b => b.onclick = () => { state.rWho = b.dataset.rw; save2(); riddle(); });
   stage.querySelectorAll("[data-rn]").forEach(b => b.onclick = () => { state.rN = +b.dataset.rn; store.set("ar-n", state.rN); riddle(); });
   $("#r-new").onclick = () => { closeBox(); deal(); draw(); };
   $("#r-grid").onclick = e => { const b = e.target.closest("[data-rc]"); if (b) openBox(+b.dataset.rc); };
@@ -1607,7 +1602,7 @@ function spellKeys(stage, head, wire) {
 function start() {
   keyHandler = null; stopTimer();
   if (!ALL.length && !NOWORDS.includes(state.game)) { $("#stage").innerHTML = `<p>The word lists could not be loaded. Please check your Internet connection and reload the page.</p>`; return; }
-  ({ mystery, hunt, wheel, groups, memory, search, oddone, anagram, truefalse, flip, riddle, riddleit: riddle, whack, spell })[state.game]();
+  ({ mystery, hunt, wheel, groups, memory, search, oddone, anagram, truefalse, flip, riddle, riddleit: riddle, rhouse: riddle, rhouseit: riddle, rjobs: riddle, rjobsit: riddle, whack, spell })[state.game]();
 }
 drawSettings(); start();
 </script>
