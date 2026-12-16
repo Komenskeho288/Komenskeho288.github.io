@@ -13,7 +13,7 @@
     { key: "V", name: "Vocabulary", path: "/English_Vocabulary/",
       core: ["", "words.js", "verbs.js", "thesaurus.js", "definitions.js", "groups.js", "lang/sk.js", "lang/hr.js", "lang/lt.js", "lang/pl.js", "lang/uk.js"] },
     { key: "G", name: "Grammar",    path: "/English_Grammar/",
-      core: ["", "app.js", "engine.js", "words.txt", "sets/a1.txt", "sets/a2.txt", "sets/b1.txt", "sets/b2.txt"] },
+      core: ["", "app.js", "engine.js", "words.txt", "sets/l0.txt", "sets/a1.txt", "sets/a2.txt", "sets/b1.txt", "sets/b2.txt"] },
     { key: "S", name: "Speaking",   path: "/English_Speaking/",   data: "prompts.js", avg: 0.02,
       core: ["", "prompts.js", "teachers.js", "audio/manifest.json"] },
     { key: "W", name: "Playtime",   path: "/Playtime/",
