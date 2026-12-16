@@ -67,7 +67,7 @@ var FLIPSETS = [
   ["Tilly often stays at home *BECAUSE SHE PLAYS COMPUTER GAMES*.", "*WHY* does she often stay at home?", "🏠 48 54 70; 🎮 80 76 28", "👧 34 56 50; 🎮 70 70 34; 🌙 84 16 20"],
   ["Bethany takes *HER PET CROCODILE* to the zoo.", "*WHAT* does she take to the zoo?", "🐊 50 56 86", "👩 28 50 48; 🐊 64 74 50 0 f; 🦒 86 26 30"],
   ["Hugo invites us *TO HIS HOUSE*.", "*WHERE* does he invite us?", "🏡 50 56 80", "🏠 50 62 70; 🎉 82 22 28; ✉️ 18 24 26 -15"],
-  ["Mrs V. and Mrs P. sing *AT NIGHT*.", "*WHEN* do they sing?", "🌕 50 44 70; 🎤 78 76 28", "🐱 28 56 44; 🐱 72 56 44 0 f; 🎶 50 18 28; 🎤 50 76 20"],
+  ["Our teachers sing *AT NIGHT*.", "*WHEN* do they sing?", "🌕 50 44 70; 🎤 78 76 28", "🐱 28 56 44; 🐱 72 56 44 0 f; 🎶 50 18 28; 🎤 50 76 20"],
   ["Orla collects football stickers *WITH MABEL*.", "*WHO* does she collect football stickers with?", "⚽ 30 62 34; 📒 68 58 42", "👧 28 58 44; 👧 72 58 44 0 f; ⭐ 50 20 24"],
   ["Willow has *TWO* dragons.", "*HOW MANY* dragons does she have?", "🐉 34 50 50; 🐲 74 56 40 0 f", "🐉 50 48 74; 👧 78 82 24"],
   ["*FELIX* throws a party every Friday.", "*WHO* throws a party every Friday?", "🎉 50 52 58; 🎈 18 28 28; 🎈 82 28 28", "🥳 50 50 58; 🎂 82 76 28; 🦄 18 76 28"],
@@ -75,7 +75,7 @@ var FLIPSETS = [
   ["Hazel and her best friend build a snowman *IN THE GARDEN*.", "*WHERE* do they build a snowman?", "⛄ 50 56 74", "⛄ 40 48 78; 🏡 82 78 28"],
   ["Phoebe rides a roller coaster *AT THE FUNFAIR*.", "*WHERE* does she ride a roller coaster?", "🎢 50 56 84", "😱 24 46 32; 😂 50 42 32; 🤪 76 46 32; 🎢 50 80 40"],
   ["Theo plays *THE DRUMS*.", "*WHAT* does he play?", "🥁 50 56 74", "🙉 30 52 40; 🥁 70 66 40; 🔊 82 18 24"],
-  ["Mrs V. often reads books *UNDER HER BLANKET*.", "*WHERE* does she often read books?", "🛏️ 50 66 70; 📖 50 38 28; 🔦 82 22 24 30", "🐱 50 56 60; 👓 50 48 34; 📰 76 82 28"],
+  ["Our headmistress often reads books *UNDER HER BLANKET*.", "*WHERE* does she often read books?", "🛏️ 50 66 70; 📖 50 38 28; 🔦 82 22 24 30", "🐱 50 56 60; 👓 50 48 34; 📰 76 82 28"],
   ["Hugo goes to bed *IN THE MORNING*.", "*WHEN* does he go to bed?", "🛏️ 50 66 74; ☀️ 82 20 28", "😾 46 54 66; ⏰ 82 78 28"],
   ["Jonah often sits *ON THE ROOF*.", "*WHERE* does he often sit?", "🏠 50 64 74; 🧍 50 18 22", "🏠 50 66 70; 🐈 50 22 30"],
   ["*PIPPA* has a friend.", "*WHO* has a friend?", "👧 30 56 48; 👦 70 56 48 0 f", "🐻 34 56 58; 🐕 72 66 40 0 f; ❤️ 52 20 20"]
