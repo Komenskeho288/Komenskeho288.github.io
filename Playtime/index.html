@@ -331,7 +331,7 @@ const GAMES = [
   { id: "spell", grp: "sound",   ic: "🐝", name: "Spelling Bee", about: "Listen to letters and numbers and type them. Or press a key and hear its name and an example word." },
   { id: "flip", grp: "grammar",    ic: "🎴", name: "Peekaboo Cards", about: "Funny picture cards with questions. Answer, then turn the card over and check." }
 ];
-const GROUPS_OF_GAMES = [["word", "Wordplay", "Puzzles with the words from the Vocabulary tab"], ["sound", "Soundplay", "Listen and spell"], ["grammar", "Grammarplay", "Questions and answers to talk about"]];
+const GROUPS_OF_GAMES = [["word", "Vocabulary Fun", "Puzzles with the words from the Vocabulary tab"], ["sound", "Spelling Fun", "Listen and spell"], ["grammar", "Grammar Fun", "Questions and answers to talk about"]];
 const NOWORDS = ["flip"];   // games that don't use the word levels
 const usesLevels = () => !NOWORDS.includes(state.game) && !(state.game === "spell" && (state.sbMode === "keys" || (state.sbWhat || "letters") !== "words"));
 function levelPanel() { const off = !usesLevels(); $("#level-panel").hidden = off; document.body.classList.toggle("nolv", off); }
