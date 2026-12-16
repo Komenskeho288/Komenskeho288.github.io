@@ -1413,7 +1413,7 @@ function spell() {
     <div class="row" style="margin-bottom:12px">${lenRow}</div>
     <div class="sb-box" id="sb-box">
       <div class="muted small" id="sb-round"></div>
-      <div class="row" style="justify-content:center;margin:8px 0"><button class="btn" id="sb-again">🔊 Listen again</button><button class="btn ghost" id="sb-slow">🐢 Slowly</button></div>
+      <div class="row" style="justify-content:center;margin:8px 0"><button class="btn" id="sb-again">🔊 Listen</button><button class="btn ghost" id="sb-slow">🐢 Slowly</button></div>
       <form id="sb-form" class="sb-form"><input id="sb-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type what you hear"><button class="btn">Check</button></form>
       <div class="msg" id="sb-msg"></div><div id="sb-next" style="text-align:center"></div>
     </div><div id="sb-end"></div>`;
@@ -1430,13 +1430,14 @@ function spell() {
     return { ans: s, clips: [...s] };
   }
   let round = 0, score = 0, cur, log = [], answered = false;
-  const play = slow => sbPlay(cur.clips, slow ? 900 : 350);
+  let heard = false; /* user: no sound until Listen is pressed; then the button says Listen again and later rounds play by themselves */
+  const play = slow => { if (!heard) { heard = true; $("#sb-again").textContent = "🔊 Listen again"; } return sbPlay(cur.clips, slow ? 900 : 350); };
   function next() {
     if (round === ROUNDS) return end();
     round++; answered = false; cur = make(round);
     $("#sb-round").textContent = `Round ${round} of ${ROUNDS} · Score ${score}`;
     $("#sb-in").value = ""; $("#sb-in").disabled = false; $("#sb-msg").textContent = ""; $("#sb-msg").className = "msg"; $("#sb-next").innerHTML = "";
-    $("#sb-in").focus(); play(false);
+    $("#sb-in").focus(); if (heard) play(false);
   }
   const norm = s => s.toLowerCase().replace(/[\s,.\-]/g, "");
   $("#sb-form").onsubmit = e => {
