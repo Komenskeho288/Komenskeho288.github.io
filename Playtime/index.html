@@ -1297,16 +1297,44 @@ function sbClip(name) {
   return SB_AUDIO[key];
 }
 let SB_PLAY = 0;
+/* Voice: this computer's own voice (default) or the recordings (also used when the device has no English voice). */
+const SB_SS = "speechSynthesis" in window ? window.speechSynthesis : null;
+if (SB_SS) { SB_SS.getVoices(); SB_SS.addEventListener && SB_SS.addEventListener("voiceschanged", () => SB_SS.getVoices()); }
+function sbVoice(acc) {
+  if (!SB_SS) return null;
+  const vs = SB_SS.getVoices(), want = acc === "us" ? /en[-_]US/i : /en[-_]GB/i, off = !navigator.onLine;
+  const ok = v => !off || v.localService;
+  return vs.find(v => want.test(v.lang) && ok(v) && /natural|online|google/i.test(v.name)) || vs.find(v => want.test(v.lang) && ok(v))
+    || vs.find(v => /^en/i.test(v.lang) && ok(v)) || null;
+}
+function sbText(n) {
+  if (n.startsWith("ex-")) return SB_EX[n.slice(3)][0];
+  return /^[a-z]$/.test(n) ? n.toUpperCase() : n;
+}
+function sbSay(n, slow, acc) {
+  return new Promise((res, rej) => {
+    const v = sbVoice(acc); if (!v) return rej();
+    const u = new SpeechSynthesisUtterance(sbText(n)); u.voice = v; u.lang = v.lang; u.rate = slow ? 0.7 : 0.9;
+    let started = false, over = false;
+    const fin = ok => { if (over) return; over = true; clearTimeout(t); ok ? res() : rej(); };
+    const t = setTimeout(() => { if (!started) { SB_SS.cancel(); fin(false); } }, 2500);
+    u.onstart = () => { started = true; };
+    u.onend = () => fin(true); u.onerror = () => fin(started);
+    window._sbU = u; SB_SS.speak(u);
+  });
+}
 function sbPlay(names, gap) {
-  const my = ++SB_PLAY;
+  const my = ++SB_PLAY, acc = state.sbAcc === "us" ? "us" : "uk", slow = gap >= 900;
   Object.values(SB_AUDIO).forEach(a => { a.pause(); });
-  return names.reduce((p, n, i) => p.then(() => new Promise(res => {
-    if (my !== SB_PLAY) return res();
+  if (SB_SS) SB_SS.cancel();
+  const clip = n => new Promise(res => {
     const a = sbClip(n); a.currentTime = 0;
-    const done = () => { a.onended = a.onerror = null; setTimeout(res, i < names.length - 1 ? gap : 0); };
+    const done = () => { a.onended = a.onerror = null; res(); };
     a.onended = done; a.onerror = done;
     const pr = a.play(); if (pr && pr.catch) pr.catch(done);
-  })), Promise.resolve());
+  });
+  const one = n => (state.sbVoice !== "rec" && sbVoice(acc)) ? sbSay(n, slow, acc).catch(() => clip(n)) : clip(n);
+  return names.reduce((p, n, i) => p.then(() => my !== SB_PLAY ? null : one(n).then(() => new Promise(r => setTimeout(r, i < names.length - 1 ? gap : 0)))), Promise.resolve());
 }
 const SB_ABC = "abcdefghijklmnopqrstuvwxyz";
 function spell() {
@@ -1315,10 +1343,12 @@ function spell() {
   const head = `<div class="stage-head">
       <div class="row"><button class="chip" data-sm="type" aria-pressed="${mode === "type"}">🎧 Listen and type</button><button class="chip" data-sm="keys" aria-pressed="${mode === "keys"}">⌨️ Press a key</button></div>
       <div class="row"><button class="chip" data-sa="uk" aria-pressed="${acc === "uk"}">🇬🇧 British</button><button class="chip" data-sa="us" aria-pressed="${acc === "us"}">🇺🇸 American</button></div>
+      <div class="row"><button class="chip" data-sv="pc" aria-pressed="${state.sbVoice !== "rec"}">💻 This computer's voice</button><button class="chip" data-sv="rec" aria-pressed="${state.sbVoice === "rec"}">🎙️ Recorded voice</button></div>
     </div>`;
   const wire = () => {
     stage.querySelectorAll("[data-sm]").forEach(b => b.onclick = () => { state.sbMode = b.dataset.sm; save(); spell(); });
     stage.querySelectorAll("[data-sa]").forEach(b => b.onclick = () => { state.sbAcc = b.dataset.sa; save(); spell(); });
+    stage.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { state.sbVoice = b.dataset.sv; save(); spell(); });
   };
   if (mode === "keys") return spellKeys(stage, head, wire);
   const what = state.sbWhat || "letters", len = state.sbLen || 3, ROUNDS = 10;
