@@ -1317,10 +1317,10 @@ function sbText(n) {
   if (n.startsWith("ex-")) return SB_EX[n.slice(3)][0];
   return /^[a-z]$/.test(n) ? n.toUpperCase() : n;
 }
-function sbSay(n, slow, acc) {
+function sbSay(n, slow, acc, text) {
   return new Promise((res, rej) => {
     const v = sbVoice(acc); if (!v) return rej();
-    const u = new SpeechSynthesisUtterance(sbText(n)); u.voice = v; u.lang = v.lang; u.rate = slow ? 0.7 : 0.9;
+    const u = new SpeechSynthesisUtterance(text || sbText(n)); u.voice = v; u.lang = v.lang; u.rate = slow ? 0.6 : 0.8;
     let started = false, over = false;
     const fin = ok => { if (over) return; over = true; clearTimeout(t); ok ? res() : rej(); };
     const t = setTimeout(() => { if (!started) { SB_SS.cancel(); fin(false); } }, 2500);
@@ -1340,6 +1340,13 @@ function sbPlay(names, gap) {
     const pr = a.play(); if (pr && pr.catch) pr.catch(done);
   });
   const one = n => sbVoice(acc) ? sbSay(n, slow, acc).catch(() => clip(n)) : clip(n);
+  /* A row of letters and numbers is read as one sentence ("M, X, T."): computer voices say each one more clearly that way than one by one. */
+  if (names.length > 1 && !names.some(n => n.startsWith("ex-")))
+    return SB_READY.then(() => {
+      if (my !== SB_PLAY) return;
+      if (!sbVoice(acc)) return names.reduce((p, n, i) => p.then(() => my !== SB_PLAY ? null : clip(n).then(() => new Promise(r => setTimeout(r, i < names.length - 1 ? gap : 0)))), Promise.resolve());
+      return sbSay(names[0], slow, acc, names.map(sbText).join(slow ? ". " : ", ") + ".").catch(() => {});
+    });
   return names.reduce((p, n, i) => p.then(() => my !== SB_PLAY ? null : one(n).then(() => new Promise(r => setTimeout(r, i < names.length - 1 ? gap : 0)))), SB_READY);
 }
 const SB_ABC = "abcdefghijklmnopqrstuvwxyz";
