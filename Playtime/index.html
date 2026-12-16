@@ -189,7 +189,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) { .ftile .fin { transition: none; } }
 /* Animal riddles */
 .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
-@media (min-width: 900px) { .rgrid { grid-template-columns: repeat(7, minmax(0, 1fr)); } .rgrid.r12 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .rgrid { grid-template-columns: repeat(7, minmax(0, 1fr)); } .rgrid.r12 { grid-template-columns: repeat(6, minmax(0, 1fr)); } .rgrid.r16 { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 .rcard { position: relative; min-width: 0; border: 0; padding: 7% 7% 9%; border-radius: 10px; background: var(--c); color: #fff; cursor: pointer; aspect-ratio: 3 / 3.6;
   box-shadow: inset 0 -6px 0 rgba(0,0,0,.18), 0 3px 8px rgba(0,0,0,.15); display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; }
 .rcard:hover { filter: brightness(1.07); }
@@ -1275,7 +1275,7 @@ function flip() {
 }
 
 /* =================== 11b. Riddles (letters on the cards, a hidden box of animals, house things or jobs) =================== */
-// Letters Czech pupils find tricky, trickiest first; a board uses the first 12, 18, 20 or 21 and mixes them.
+// Letters Czech pupils find tricky, trickiest first; a board uses the first 12, 16 or 20 and mixes them.
 const RLETTERS = "EIAYGJHRWUQXKCVOZBPST".split("");
 // Each topic: its list for "I" and for the third person, as [answer, picture, clues] rows. Storage keys keep the first game's names.
 function riddleTopics() {
@@ -1298,8 +1298,8 @@ function riddle() {
   const K = T.key + (it ? (T.id === "animals" ? "-it" : "-o") : "");
   if (all.length < 21) { stage.innerHTML = `<p>The riddles could not be loaded. Please reload the page.</p>`; return; }
   const byName = new Map(all.map(r => [r[0], r]));
-  if (![12, 18, 20, 21].includes(state.rN)) state.rN = store.get("ar-n", 21);
-  const n = [12, 18, 20, 21].includes(state.rN) ? state.rN : 21;
+  if (![12, 16, 20].includes(state.rN)) state.rN = store.get("ar-n", 20);
+  const n = [12, 16, 20].includes(state.rN) ? state.rN : 20;
   // board = [{ a: answer, l: letter, d: done }]; seen = riddles already used since the box was last full
   let board = store.get("ar-board" + K, null), seen = store.get("ar-seen" + K, []).filter(a => byName.has(a));
   const keep = () => { store.set("ar-board" + K, board); store.set("ar-seen" + K, seen); };
@@ -1318,11 +1318,11 @@ function riddle() {
   const short = a => a.replace(/^(an?|the) /, "").replace(/ \(.*\)$/, "").replace(/ or an? .*$/, "").replace(/ and .*$/, "");
   stage.innerHTML = `
     <div class="stage-head">
-      <div class="row"><span class="label" style="margin:0">Cards</span>${[12, 18, 20, 21].map(k => `<button class="chip" data-rn="${k}" aria-pressed="${k === n}">${k}</button>`).join("")}</div>
+      <div class="row"><span class="label" style="margin:0">Cards</span>${[12, 16, 20].map(k => `<button class="chip" data-rn="${k}" aria-pressed="${k === n}">${k}</button>`).join("")}</div>
       <div class="row"><span class="muted small" id="r-left"></span><button class="btn ghost" id="r-new">New cards</button></div>
     </div>
     <div class="hint" style="margin-bottom:12px">Choose a letter. Read the riddle and answer: <b>${esc(Q)}</b> Then show the answer.</div>
-    <div class="rgrid${n === 12 ? " r12" : ""}" id="r-grid"></div>`;
+    <div class="rgrid r${n}" id="r-grid"></div>`;
   function draw() {
     $("#r-left").textContent = `${left()} more in the box`;
     $("#r-grid").innerHTML = board.map((c, i) => { const r = byName.get(c.a);
