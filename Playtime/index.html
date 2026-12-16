@@ -1297,7 +1297,7 @@ function sbClip(name) {
   return SB_AUDIO[key];
 }
 let SB_PLAY = 0;
-/* Voice: this computer's own voice (default) or the recordings (also used when the device has no English voice). */
+/* Voice: this computer's own voice; the recordings play only when the device has no English voice (user's choice). */
 const SB_SS = "speechSynthesis" in window ? window.speechSynthesis : null;
 if (SB_SS) { SB_SS.getVoices(); SB_SS.addEventListener && SB_SS.addEventListener("voiceschanged", () => SB_SS.getVoices()); }
 function sbVoice(acc) {
@@ -1333,7 +1333,7 @@ function sbPlay(names, gap) {
     a.onended = done; a.onerror = done;
     const pr = a.play(); if (pr && pr.catch) pr.catch(done);
   });
-  const one = n => (state.sbVoice !== "rec" && sbVoice(acc)) ? sbSay(n, slow, acc).catch(() => clip(n)) : clip(n);
+  const one = n => sbVoice(acc) ? sbSay(n, slow, acc).catch(() => clip(n)) : clip(n);
   return names.reduce((p, n, i) => p.then(() => my !== SB_PLAY ? null : one(n).then(() => new Promise(r => setTimeout(r, i < names.length - 1 ? gap : 0)))), Promise.resolve());
 }
 const SB_ABC = "abcdefghijklmnopqrstuvwxyz";
@@ -1343,12 +1343,10 @@ function spell() {
   const head = `<div class="stage-head">
       <div class="row"><button class="chip" data-sm="type" aria-pressed="${mode === "type"}">🎧 Listen and type</button><button class="chip" data-sm="keys" aria-pressed="${mode === "keys"}">⌨️ Press a key</button></div>
       <div class="row"><button class="chip" data-sa="uk" aria-pressed="${acc === "uk"}">🇬🇧 British</button><button class="chip" data-sa="us" aria-pressed="${acc === "us"}">🇺🇸 American</button></div>
-      <div class="row"><button class="chip" data-sv="pc" aria-pressed="${state.sbVoice !== "rec"}">💻 This computer's voice</button><button class="chip" data-sv="rec" aria-pressed="${state.sbVoice === "rec"}">🎙️ Recorded voice</button></div>
     </div>`;
   const wire = () => {
     stage.querySelectorAll("[data-sm]").forEach(b => b.onclick = () => { state.sbMode = b.dataset.sm; save(); spell(); });
     stage.querySelectorAll("[data-sa]").forEach(b => b.onclick = () => { state.sbAcc = b.dataset.sa; save(); spell(); });
-    stage.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { state.sbVoice = b.dataset.sv; save(); spell(); });
   };
   if (mode === "keys") return spellKeys(stage, head, wire);
   const what = state.sbWhat || "letters", len = state.sbLen || 3, ROUNDS = 10;
