@@ -155,6 +155,20 @@ button:disabled { cursor: default; opacity: 0.5; }
 .wc { aspect-ratio: 1; display: grid; place-items: center; border-radius: 6px; background: var(--accent-soft); font-family: var(--font-display); font-weight: 800; font-size: clamp(.9rem, 3.6vw, 1.3rem); text-transform: uppercase; cursor: pointer; }
 .wc.found { background: #ffd23f; color: #15203a; } .wc.sel { background: var(--accent); color: var(--surface); }
 .ws-list { margin: 6px 0 0; padding-left: 1.3em; font-size: .95rem; } .ws-list li { margin-bottom: 4px; } .ws-list li.got b { text-decoration: line-through; color: var(--good); }
+/* Odd one out, anagram race, true or false */
+.odd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 640px; margin: 10px auto 0; }
+@media (max-width: 560px) { .odd { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gt.ok { background: var(--good); color: #fff; } .gt.no { opacity: .55; }
+.timer { font-family: var(--font-display); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+.key.big { flex: 0 0 52px; max-width: 52px; height: 58px; font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; }
+.linkbtn { border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0; font: inherit; }
+.tf-card { max-width: 520px; margin: 10px auto 0; padding: 20px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); min-height: 130px; display: grid; place-content: center; gap: 8px; }
+.tf-card .w { font-family: var(--font-display); font-size: 2rem; font-weight: 800; } .tf-card .d { font-size: 1.1rem; }
+.tf-card.ok { animation: okf .5s; } .tf-card.no { animation: nof .5s; }
+@keyframes okf { 0% { background: var(--good-soft); border-color: var(--good); } }
+@keyframes nof { 0% { background: var(--bad-soft); border-color: var(--bad); } }
+.btn.tf { min-width: 130px; font-size: 1.1rem; padding: 12px 18px; } .btn.tf.yes { background: var(--good); border-color: var(--good); } .btn.tf.no { background: var(--bad); border-color: var(--bad); }
 footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
 
 /* Coloured top band (the shared tab bar keeps it in the puzzle colour). Set here too so the page
@@ -248,12 +262,15 @@ const GAMES = [
   { id: "wheel",   ic: "🎡", name: "Word Wheel",   about: "Join the letters on the wheel to make words and fill the crossword." },
   { id: "groups",  ic: "🧺", name: "Word Groups",  about: "Sort 16 words into 4 groups that belong together." },
   { id: "memory",  ic: "🃏", name: "Memory Pairs", about: "Turn over cards to match each word with its meaning or its opposite." },
-  { id: "search",  ic: "🔍", name: "Word Search",  about: "Find the hidden words in a square of letters." }
+  { id: "search",  ic: "🔍", name: "Word Search",  about: "Find the hidden words in a square of letters." },
+  { id: "oddone",  ic: "🐑", name: "Odd One Out",  about: "Three words belong together. Which one doesn't?" },
+  { id: "anagram", ic: "🔀", name: "Anagram Race", about: "Put the mixed-up letters in order. How many words can you make before time runs out?" },
+  { id: "truefalse", ic: "⚡", name: "True or False", about: "Does the meaning match the word? Answer fast!" }
 ];
-const state = Object.assign({ levels: ["p1"], game: "mystery", len: 5, memMode: "meaning", searchClue: "words" }, store.get("wp-settings", {}));
+const state = Object.assign({ levels: ["p1"], game: "mystery", len: 5, memMode: "meaning", searchClue: "words", anaTime: 90, tfTime: 60 }, store.get("wp-settings", {}));
 state.levels = state.levels.filter(id => LEVELS.some(l => l.id === id));
 if (!state.levels.length && LEVELS.length) state.levels = [LEVELS[0].id];
-const save = () => store.set("wp-settings", { levels: state.levels, game: state.game, len: state.len, memMode: state.memMode, searchClue: state.searchClue });
+const save = () => store.set("wp-settings", { levels: state.levels, game: state.game, len: state.len, memMode: state.memMode, searchClue: state.searchClue, anaTime: state.anaTime, tfTime: state.tfTime });
 const maxN = () => Math.max(...state.levels.map(id => LEVELS.findIndex(l => l.id === id) + 1));
 const pool = () => ALL.filter(w => state.levels.includes(w.lvl));
 
@@ -869,11 +886,176 @@ function search() {
   keyHandler = null;
 }
 
+/* A timer that stops when another puzzle is opened. */
+let TIMER = null;
+const stopTimer = () => { if (TIMER) clearInterval(TIMER); TIMER = null; };
+function countdown(secs, el, onTick, onEnd) {
+  stopTimer(); let left = secs; el.textContent = `⏱ ${left}`;
+  TIMER = setInterval(() => { left--; el.textContent = `⏱ ${left}`; if (onTick) onTick(left); if (left <= 0) { stopTimer(); onEnd(); } }, 1000);
+}
+const TIMES = [60, 90, 120];
+const timeChips = (cur, attr) => TIMES.map(t => `<button class="chip" data-${attr}="${t}" aria-pressed="${t === cur}">${t} s</button>`).join("");
+
+/* =================== 7. Odd One Out (which word is not like the others?) =================== */
+function oddone() {
+  const stage = $("#stage"), n = maxN(), ROUNDS = 10;
+  const fresh = w => state.levels.includes(w.lvl);
+  const gs = GROUPS.map(g => ({ name: g.name, words: g.words.filter(w => w.n <= n) })).filter(g => g.words.length >= 3);
+  if (gs.length < 4) { stage.innerHTML = `<p class="muted">Not enough word groups at this level yet. Choose a higher level too.</p>`; return; }
+  let round = 0, score = 0;
+  stage.innerHTML = `
+    <div class="stage-head"><div class="hint">Three words belong together. Tap the odd one out.</div>
+      <div class="row"><span class="muted small" id="o-score"></span><button class="btn ghost" id="o-new">Start again</button></div></div>
+    <div class="odd" id="o-grid"></div><div class="msg" id="o-msg"></div><div id="o-end" style="text-align:center"></div>`;
+  $("#o-new").onclick = oddone;
+  function next() {
+    if (round === ROUNDS) {
+      $("#o-grid").innerHTML = ""; $("#o-msg").className = "msg good";
+      $("#o-msg").textContent = `${score >= 8 ? pick(PRAISE) : "Well played!"} You got ${score} out of ${ROUNDS}.`;
+      $("#o-end").innerHTML = `<button class="btn" id="o-again">Play again</button>`; $("#o-again").onclick = oddone; return;
+    }
+    round++; $("#o-score").textContent = `Round ${round} of ${ROUNDS} · Score ${score}`;
+    const sorted = shuffle(gs).sort((a, b) => b.words.filter(fresh).length - a.words.filter(fresh).length + (Math.random() - 0.5) * 6);
+    const A = sorted[0], B = sorted.slice(1).find(g => !clashes(g.name, A.name) && g.name !== A.name);
+    const three = shuffle(A.words).slice(0, 3), odd = pick(B.words);
+    const opts = shuffle([...three.map(w => ({ w, odd: false })), { w: odd, odd: true }]);
+    $("#o-grid").innerHTML = opts.map((o, i) => `<button class="gt" data-o="${i}">${esc(o.w.en)}</button>`).join("");
+    $("#o-msg").textContent = ""; $("#o-msg").className = "msg"; $("#o-end").innerHTML = "";
+    $("#o-grid").onclick = e => {
+      const b = e.target.closest("[data-o]"); if (!b || $("#o-grid").dataset.done === "1") return;
+      $("#o-grid").dataset.done = "1";
+      const o = opts[+b.dataset.o], right = o.odd; if (right) score++;
+      $("#o-grid").querySelectorAll("[data-o]").forEach((x, i) => x.classList.add(opts[i].odd ? "ok" : "no"));
+      $("#o-msg").className = "msg " + (right ? "good" : "bad");
+      $("#o-msg").innerHTML = `${right ? esc(pick(PRAISE)) : "Not this one."} <b>${esc(A.name)}</b>: ${three.map(w => esc(w.en)).join(", ")}. The odd one is <b>${esc(odd.en)}</b> (${esc(B.name)}).`;
+      $("#o-score").textContent = `Round ${round} of ${ROUNDS} · Score ${score}`;
+      $("#o-end").innerHTML = `<button class="btn" id="o-next">${round === ROUNDS ? "See my score" : "Next"}</button>`;
+      $("#o-next").onclick = () => { $("#o-grid").dataset.done = "0"; next(); };
+    };
+  }
+  keyHandler = e => { if (e.key === "Enter" && $("#o-next")) { $("#o-next").click(); e.preventDefault(); } };
+  next();
+}
+
+/* =================== 8. Anagram Race (unscramble as many words as you can) =================== */
+function anagram() {
+  const stage = $("#stage"), secs = state.anaTime || 90;
+  const words = shuffle(pool().filter(w => plain(w) && w.en.length >= 4 && w.en.length <= 8 && new Set(w.en).size > 2));
+  if (!words.length) { stage.innerHTML = `<p class="muted">No words here. Choose another level.</p>`; return; }
+  let idx = -1, W, tiles, typed, solved = 0, skipped = [], running = false;
+  stage.innerHTML = `
+    <div class="stage-head">
+      <div class="row"><span class="label" style="margin:0">Time</span>${timeChips(secs, "at")}</div>
+      <div class="row"><b class="timer" id="a-time">⏱ ${secs}</b><span class="muted small" id="a-score">Solved: 0</span></div>
+    </div>
+    <div id="a-play">
+      <p class="hint" id="a-hint" style="text-align:center">Put the letters in the right order. Press Start when you are ready.</p>
+      <div class="typed" id="a-typed" style="min-height:2.6rem"></div>
+      <div class="tiles" id="a-tiles"></div>
+      <div class="row" style="justify-content:center;margin-top:12px" id="a-btns"><button class="btn" id="a-start">Start</button></div>
+    </div>
+    <div id="a-end"></div>`;
+  stage.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { state.anaTime = +b.dataset.at; save(); anagram(); });
+  const scramble = w => { let s; let k = 0; do { s = shuffle([...w]).join(""); } while (s === w && ++k < 20); return s; };
+  function nextWord() {
+    idx = (idx + 1) % words.length; W = words[idx];
+    tiles = [...scramble(W.en)].map(ch => ({ ch, used: false })); typed = []; draw();
+    $("#a-hint").innerHTML = `<span class="muted">${W.en.length} letters</span> &nbsp;·&nbsp; <button class="linkbtn" id="a-h">Show meaning</button>`;
+    $("#a-h").onclick = () => { $("#a-hint").innerHTML = `<span class="muted">${W.en.length} letters</span> &nbsp;·&nbsp; ${hintHTML(W.en)}`; };
+  }
+  function draw() {
+    $("#a-typed").textContent = typed.map(i => tiles[i].ch).join("");
+    $("#a-tiles").innerHTML = tiles.map((t, i) => `<button class="key big" data-a="${i}" ${t.used ? "disabled" : ""}>${t.ch}</button>`).join("");
+  }
+  function add(i) {
+    if (!running || tiles[i].used) return; tiles[i].used = true; typed.push(i); draw();
+    if (typed.length === tiles.length) {
+      const g = typed.map(j => tiles[j].ch).join("");
+      if (g === W.en) { solved++; $("#a-score").textContent = `Solved: ${solved}`; flash(true); nextWord(); }
+      else { flash(false); setTimeout(() => { if (W && typed.length === tiles.length) { tiles.forEach(t => t.used = false); typed = []; draw(); } }, 500); }
+    }
+  }
+  function back() { const i = typed.pop(); if (i != null) { tiles[i].used = false; draw(); } }
+  function flash(ok) { const el = $("#a-typed"); el.style.color = ok ? "var(--good)" : "var(--bad)"; setTimeout(() => el.style.color = "", 450); }
+  $("#a-tiles").onclick = e => { const b = e.target.closest("[data-a]"); if (b) add(+b.dataset.a); };
+  $("#a-start").onclick = () => {
+    running = true;
+    $("#a-btns").innerHTML = `<button class="btn ghost" id="a-back">⌫ Delete</button><button class="btn ghost" id="a-skip">Skip</button>`;
+    $("#a-back").onclick = back;
+    $("#a-skip").onclick = () => { skipped.push(W); nextWord(); };
+    nextWord();
+    countdown(secs, $("#a-time"), null, () => {
+      running = false; $("#a-play").hidden = true;
+      $("#a-end").innerHTML = `<div class="reveal"><div class="w">${solved} word${solved === 1 ? "" : "s"}!</div><div>${solved >= 8 ? pick(PRAISE) : "Good effort!"}</div>
+        ${skipped.length || W ? `<p class="small muted" style="margin:8px 0 0">Words you didn't finish: ${[...skipped, W].map(w => esc(w.en)).join(", ")}</p>` : ""}
+        <button class="btn" style="margin-top:10px" id="a-again">Play again</button></div>`;
+      $("#a-again").onclick = anagram;
+    });
+  };
+  keyHandler = e => {
+    if (!running) { if (e.key === "Enter") { const b = $("#a-start") || $("#a-again"); if (b) b.click(); e.preventDefault(); } return; }
+    if (e.key === "Backspace") { back(); e.preventDefault(); return; }
+    if (/^[a-z]$/i.test(e.key)) { const i = tiles.findIndex(t => !t.used && t.ch === e.key.toLowerCase()); if (i >= 0) add(i); e.preventDefault(); }
+  };
+}
+
+/* =================== 9. True or False (does the meaning match the word? as many as you can) =================== */
+function truefalse() {
+  const stage = $("#stage"), secs = state.tfTime || 60;
+  const words = shuffle(pool().filter(w => DEF.has(w.en.toLowerCase())));
+  if (words.length < 4) { stage.innerHTML = `<p class="muted">No words here. Choose another level.</p>`; return; }
+  let i = -1, cur, right = 0, wrong = [], running = false;
+  stage.innerHTML = `
+    <div class="stage-head">
+      <div class="row"><span class="label" style="margin:0">Time</span>${timeChips(secs, "tt")}</div>
+      <div class="row"><b class="timer" id="t-time">⏱ ${secs}</b><span class="muted small" id="t-score">Right: 0</span></div>
+    </div>
+    <div id="t-play" style="text-align:center">
+      <div class="tf-card" id="t-card"><p class="muted" style="margin:0">Does the meaning match the word? Answer as many as you can.</p></div>
+      <div class="row" style="justify-content:center;margin-top:14px" id="t-btns"><button class="btn" id="t-start">Start</button></div>
+      <p class="small muted" style="margin:8px 0 0">On a keyboard: ← or T for true, → or F for false.</p>
+    </div>
+    <div id="t-end"></div>`;
+  stage.querySelectorAll("[data-tt]").forEach(b => b.onclick = () => { state.tfTime = +b.dataset.tt; save(); truefalse(); });
+  function next() {
+    i = (i + 1) % words.length; const w = words[i], truth = Math.random() < 0.5;
+    const near = new Set([...(SAME.get(w.en.toLowerCase()) || []), ...(OPP.get(w.en.toLowerCase()) || [])].map(x => x.toLowerCase()));
+    const other = truth ? w : pick(words.filter(x => x !== w && !near.has(x.en.toLowerCase()) && DEF.get(x.en.toLowerCase()) !== DEF.get(w.en.toLowerCase())));
+    cur = { w, truth, def: DEF.get(other.en.toLowerCase()) };
+    $("#t-card").innerHTML = `<div class="w">${esc(w.en)}</div><div class="d">${esc(cur.def)}</div>`;
+  }
+  function answer(a) {
+    if (!running) return;
+    const ok = a === cur.truth; if (ok) right++; else wrong.push(cur.w);
+    $("#t-score").textContent = `Right: ${right}`;
+    const card = $("#t-card"); card.classList.remove("ok", "no"); void card.offsetWidth; card.classList.add(ok ? "ok" : "no");
+    next();
+  }
+  $("#t-start").onclick = () => {
+    running = true;
+    $("#t-btns").innerHTML = `<button class="btn tf yes" id="t-yes">✓ True</button><button class="btn tf no" id="t-no">✗ False</button>`;
+    $("#t-yes").onclick = () => answer(true); $("#t-no").onclick = () => answer(false);
+    next();
+    countdown(secs, $("#t-time"), null, () => {
+      running = false; $("#t-play").hidden = true;
+      $("#t-end").innerHTML = `<div class="reveal"><div class="w">${right} right!</div><div>${right >= 10 ? pick(PRAISE) : "Good effort!"}</div>
+        ${wrong.length ? `<ul class="found" style="text-align:left;margin-top:10px">${wrong.map(w => `<li><b>${esc(w.en)}</b> <span class="muted">${defText(w.en)}</span></li>`).join("")}</ul>` : ""}
+        <button class="btn" style="margin-top:10px" id="t-again">Play again</button></div>`;
+      $("#t-again").onclick = truefalse;
+    });
+  };
+  keyHandler = e => {
+    if (!running) { if (e.key === "Enter") { const b = $("#t-start") || $("#t-again"); if (b) b.click(); e.preventDefault(); } return; }
+    if (e.key === "ArrowLeft" || e.key.toLowerCase() === "t") { answer(true); e.preventDefault(); }
+    else if (e.key === "ArrowRight" || e.key.toLowerCase() === "f") { answer(false); e.preventDefault(); }
+  };
+}
+
 /* ---------- Start ---------- */
 function start() {
-  keyHandler = null;
+  keyHandler = null; stopTimer();
   if (!ALL.length) { $("#stage").innerHTML = `<p>The word lists could not be loaded. Please check your Internet connection and reload the page.</p>`; return; }
-  ({ mystery, hunt, wheel, groups, memory, search })[state.game]();
+  ({ mystery, hunt, wheel, groups, memory, search, oddone, anagram, truefalse })[state.game]();
 }
 drawSettings(); start();
 </script>
