@@ -203,8 +203,15 @@ button:disabled { cursor: default; opacity: 0.5; }
 @keyframes bonk { 40% { transform: scaleY(.8) translateY(10%); } }
 
 
-/* Game groups */
+/* Game groups: jigsaw puzzle to choose a group, its games beside it */
+.gpick { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 20px; align-items: start; margin-bottom: 14px; }
+@media (max-width: 700px) { .gpick { grid-template-columns: 1fr; } .gpuzzle { max-width: 300px; margin: 0 auto; } }
+.gpuzzle { width: 100%; display: block; filter: drop-shadow(0 6px 14px rgba(20,40,70,.18)); overflow: visible; }
+.gpuzzle text { font-family: var(--font-display); pointer-events: none; }
+.pz { cursor: pointer; transition: filter .15s; outline: none; }
+.pz:hover, .pz:focus-visible { filter: brightness(1.1); }
 .ggroup { margin-bottom: 14px; }
+.gpick .games { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin-bottom: 0; }
 .gg-h { font-size: 1.25rem; font-weight: 800; margin: 0 0 8px; } .gg-h span { font-family: var(--font-body); font-size: .9rem; font-weight: 400; color: var(--muted); margin-left: 6px; }
 /* Spelling Bee */
 .sb-box { max-width: 520px; margin: 0 auto; text-align: center; padding: 16px; border-radius: 14px; background: #fff6d1; color: #15203a; }
@@ -242,15 +249,15 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
 <div class="wrap">
   <header>
     <h1 class="brand">Playtime</h1>
-    <p class="tagline">Word puzzles, listening and spelling, and question cards to play with your class. Choose a game.</p>
+    <p class="tagline">Word puzzles, listening and spelling, and question cards to play with your class. Choose a puzzle piece, then a game.</p>
   </header>
+
+  <div id="games"></div>
 
   <div class="panel" id="level-panel">
     <div class="label">Level</div>
     <div class="row" id="levels"></div>
   </div>
-
-  <div id="games"></div>
   <section class="stage" id="stage" aria-live="polite"></section>
 
   <footer>Words come from the Vocabulary tab (Levels 1 to 7). Hints are short English definitions, synonyms and opposites. Nothing is sent anywhere; each computer only remembers which Word Wheel puzzle you reached and its own top 10 lists. Pictures on the Peekaboo Cards: <a href="https://github.com/jdecked/twemoji">Twemoji</a> (© Twitter, Inc. and other contributors, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), put together into funny scenes for this site.</footer>
@@ -332,6 +339,36 @@ const GAMES = [
   { id: "flip", grp: "grammar",    ic: "🎴", name: "Peekaboo Cards", about: "Funny picture cards with questions. Answer, then turn the card over and check." }
 ];
 const GROUPS_OF_GAMES = [["word", "Vocabulary Fun", "Puzzles with the words from the Vocabulary tab"], ["sound", "Spelling Fun", "Listen and spell"], ["grammar", "Grammar Fun", "Questions and answers to talk about"]];
+/* The three groups as jigsaw pieces, in the colours of the home page puzzle (Vocabulary green, Listening blue, Grammar purple). */
+const PIECES = {
+  word: { col: "#16B85A", rect: [0, 0, 150, 300], knob: [150, 75, 0], text: [[75, 134, "Vocabulary", 22], [75, 166, "Fun"]] },
+  sound: { col: "#1E88FF", rect: [150, 0, 250, 150], knob: [275, 150, 90], text: [[275, 62, "Spelling"], [275, 94, "Fun"]] },
+  grammar: { col: "#9B4DFF", rect: [150, 150, 250, 150], knob: [150, 225, 180], text: [[275, 212, "Grammar"], [275, 244, "Fun"]] } };
+function curGroup() {
+  const g = GAMES.find(x => x.id === state.game);
+  return GROUPS_OF_GAMES.some(x => x[0] === state.grp) ? state.grp : (g ? g.grp : "word");
+}
+function puzzleSVG(on) {
+  const piece = (id, inner) => { const name = GROUPS_OF_GAMES.find(x => x[0] === id)[1];
+    return `<g class="pz${id === on ? " on" : ""}" data-grp="${id}" role="button" tabindex="0" aria-label="${name}" aria-pressed="${id === on}">${inner}</g>`; };
+  const ids = Object.keys(PIECES);
+  return `<svg class="gpuzzle" viewBox="-6 -6 412 312" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Choose a group of games">
+    <defs><clipPath id="pzc"><rect width="400" height="300" rx="22"/></clipPath></defs><g clip-path="url(#pzc)">
+    ${ids.map(id => { const [x, y, w, h] = PIECES[id].rect; return piece(id, `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${PIECES[id].col}"/>`); }).join("")}
+    <path d="M150 0V300M150 150H400" fill="none" stroke="#fff" stroke-width="5" pointer-events="none"/>
+    ${ids.map(id => { const [x, y, r] = PIECES[id].knob, c = PIECES[id].col;
+      return piece(id, `<g transform="translate(${x},${y}) rotate(${r})"><circle cx="22" cy="0" r="15" fill="${c}" stroke="#fff" stroke-width="5"/><rect x="-6" y="-8" width="20" height="16" fill="${c}"/></g>`); }).join("")}
+    ${ids.map(id => piece(id, PIECES[id].text.map(([x, y, t, fs], i) => `<text x="${x}" y="${y}" font-size="${fs || (i ? 22 : 26)}" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">${t}</text>`).join(""))).join("")}
+    ${(() => { const [x, y, w, h] = PIECES[on].rect; return `<rect x="${x + 10}" y="${y + 10}" width="${w - 20}" height="${h - 20}" rx="12" fill="none" stroke="#fff" stroke-width="4" pointer-events="none"/>`; })()}
+    </g></svg>`;
+}
+function pickGroup(id) {
+  state.grp = id;
+  if ((GAMES.find(x => x.id === state.game) || {}).grp !== id) state.game = (state["last_" + id] || GAMES.find(x => x.grp === id).id);
+  save(); drawSettings(); start();
+}
+document.addEventListener("click", e => { const p = e.target.closest("[data-grp]"); if (p) pickGroup(p.dataset.grp); });
+document.addEventListener("keydown", e => { const p = e.target.closest && e.target.closest("[data-grp]"); if (p && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickGroup(p.dataset.grp); } });
 const NOWORDS = ["flip"];   // games that don't use the word levels
 const usesLevels = () => !NOWORDS.includes(state.game) && !(state.game === "spell" && (state.sbMode === "keys" || (state.sbWhat || "letters") !== "words"));
 function levelPanel() { const off = !usesLevels(); $("#level-panel").hidden = off; document.body.classList.toggle("nolv", off); }
@@ -345,8 +382,10 @@ const pool = () => ALL.filter(w => state.levels.includes(w.lvl));
 function drawSettings() {
   $("#levels").innerHTML = LEVELS.map(l => `<button class="chip" data-l="${l.id}" aria-pressed="${state.levels.includes(l.id)}">${esc(l.title)}</button>`).join("");
   levelPanel();
-  $("#games").innerHTML = GROUPS_OF_GAMES.map(([id, name, about]) => `<section class="ggroup ggroup-${id}"><h2 class="gg-h">${name} <span>${about}</span></h2>
-    <div class="games">${GAMES.filter(g => g.grp === id).map(g => `<button class="game-card" data-g="${g.id}" aria-pressed="${state.game === g.id}"><div class="ic">${g.ic}</div><div><b>${g.name}</b><span>${g.about}</span></div></button>`).join("")}</div></section>`).join("");
+  const grp = curGroup(), [, gname, gabout] = GROUPS_OF_GAMES.find(x => x[0] === grp);
+  $("#games").innerHTML = `<div class="gpick">${puzzleSVG(grp)}
+    <section class="ggroup ggroup-${grp}"><h2 class="gg-h">${gname} <span>${gabout}</span></h2>
+    <div class="games">${GAMES.filter(g => g.grp === grp).map(g => `<button class="game-card" data-g="${g.id}" aria-pressed="${state.game === g.id}"><div class="ic">${g.ic}</div><div><b>${g.name}</b><span>${g.about}</span></div></button>`).join("")}</div></section></div>`;
 }
 document.addEventListener("click", e => {
   const l = e.target.closest("[data-l]"), g = e.target.closest("[data-g]");
@@ -354,7 +393,7 @@ document.addEventListener("click", e => {
     const id = l.dataset.l;
     if (state.levels.includes(id)) { if (state.levels.length > 1) state.levels = state.levels.filter(x => x !== id); }
     else state.levels.push(id);
-  } else if (g) state.game = g.dataset.g;
+  } else if (g) { state.game = g.dataset.g; const gg = GAMES.find(x => x.id === state.game); if (gg) { state.grp = gg.grp; state["last_" + gg.grp] = gg.id; } }
   else return;
   save(); drawSettings(); start();
   if (g) $("#stage").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
