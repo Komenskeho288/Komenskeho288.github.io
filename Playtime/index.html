@@ -368,7 +368,8 @@ const GAMES = [
   { id: "whack", grp: "word",   ic: "🦫", name: "Bop the Beaver", about: "Beavers pop up with words. Bop only the ones from the group. Be quick!" },
   { id: "spell", grp: "sound",   ic: "🐝", name: "Spelling Bee", about: "Listen to letters and numbers and type them. Or press a key and hear its name and an example word." },
   { id: "flip", grp: "grammar",    ic: "🎴", name: "Peekaboo Cards", about: "Funny picture cards with questions. Answer, then turn the card over and check." },
-  { id: "riddle", grp: "grammar",  ic: "🦊", name: "Animal Riddles", about: "Choose a letter, read the riddle and guess the animal. New animals every game." }
+  { id: "riddle", grp: "grammar",  ic: "🦊", name: "Animal Riddles: What am I?", about: "Choose a letter, read the riddle (I am..., I can...) and guess the animal. New animals every game." },
+  { id: "riddleit", grp: "grammar", ic: "🦉", name: "Animal Riddles: What is it?", about: "The same game about “it” (It is..., It can...). Choose a letter and guess the animal." }
 ];
 const GROUPS_OF_GAMES = [["word", "Vocabulary Fun", "Puzzles with the words from the Vocabulary tab"], ["sound", "Spelling Fun", "Listen and spell"], ["grammar", "Grammar Fun", "Questions and answers to talk about"]];
 function curGroup() {
@@ -381,7 +382,7 @@ function pickGroup(id) {
   save(); drawSettings(); start();
 }
 document.addEventListener("click", e => { const p = e.target.closest("[data-grp]"); if (p) pickGroup(p.dataset.grp); });
-const NOWORDS = ["flip", "riddle"];   // games that don't use the word levels
+const NOWORDS = ["flip", "riddle", "riddleit"];   // games that don't use the word levels
 const usesLevels = () => !NOWORDS.includes(state.game) && !(state.game === "spell" && (state.sbMode === "keys" || (state.sbWhat || "letters") !== "words"));
 function levelPanel() { const off = !usesLevels(); $("#level-panel").hidden = off; document.body.classList.toggle("nolv", off); }
 const state = Object.assign({ levels: ["p1"], game: "mystery", len: 5, memMode: "meaning", searchClue: "words", anaTime: 90, tfTime: 60 }, store.get("wp-settings", {}));
@@ -1266,15 +1267,16 @@ function flip() {
 /* =================== 11b. Animal Riddles (letters on the cards, a hidden box of animals) =================== */
 // Letters Czech pupils find tricky, trickiest first; a board uses the first 18, 20 or 21 and mixes them.
 const RLETTERS = "EIAYGJHRWUQXKCVOZBPST".split("");
-function riddle() {
-  const stage = $("#stage"), all = typeof RIDDLES !== "undefined" ? RIDDLES : [];
+function riddle(who) {
+  const it = who === "it", K = it ? "-it" : "", Q = it ? "What is it?" : "What am I?";
+  const stage = $("#stage"), all = (it ? (typeof RIDDLES_IT !== "undefined" ? RIDDLES_IT : []) : (typeof RIDDLES !== "undefined" ? RIDDLES : []));
   if (all.length < 21) { stage.innerHTML = `<p>The riddles could not be loaded. Please reload the page.</p>`; return; }
   const byName = new Map(all.map(r => [r[0], r]));
   if (![18, 20, 21].includes(state.rN)) state.rN = store.get("ar-n", 21);
   const n = [18, 20, 21].includes(state.rN) ? state.rN : 21;
   // board = [{ a: answer, l: letter, d: done }]; seen = animals already used since the box was last full
-  let board = store.get("ar-board", null), seen = store.get("ar-seen", []).filter(a => byName.has(a));
-  const keep = () => { store.set("ar-board", board); store.set("ar-seen", seen); };
+  let board = store.get("ar-board" + K, null), seen = store.get("ar-seen" + K, []).filter(a => byName.has(a));
+  const keep = () => { store.set("ar-board" + K, board); store.set("ar-seen" + K, seen); };
   function deal() {
     let fresh = shuffle(all.map(r => r[0]).filter(a => !seen.includes(a)));
     if (fresh.length < n) { const rest = shuffle(all.map(r => r[0]).filter(a => !fresh.includes(a))); seen = []; fresh = fresh.concat(rest); }
@@ -1300,7 +1302,7 @@ function riddle() {
       return `<button class="rcard${c.d ? " done" : ""}" data-rc="${i}" style="--c:${TILECOL[i % TILECOL.length]}" aria-label="Letter ${c.l}${c.d ? ": " + esc(short(c.a)) : ""}">
         <span class="let">${c.d ? `<i>${c.l}</i>${pic(r)}` : c.l}</span><span class="nm">${c.d ? esc(short(c.a)) : ""}</span></button>`; }).join("");
   }
-  stage.querySelectorAll("[data-rn]").forEach(b => b.onclick = () => { state.rN = +b.dataset.rn; store.set("ar-n", state.rN); riddle(); });
+  stage.querySelectorAll("[data-rn]").forEach(b => b.onclick = () => { state.rN = +b.dataset.rn; store.set("ar-n", state.rN); riddle(who); });
   $("#r-new").onclick = () => { closeBox(); deal(); draw(); };
   $("#r-grid").onclick = e => { const b = e.target.closest("[data-rc]"); if (b) openBox(+b.dataset.rc); };
   let open = -1;
@@ -1311,7 +1313,7 @@ function riddle() {
     const o = document.createElement("div"); o.className = "rover";
     o.innerHTML = `<div class="rbox" role="dialog" aria-modal="true" aria-label="Riddle ${c.l}" style="--c:${TILECOL[i % TILECOL.length]}">
       <div class="rtop"><span class="rl">${c.l}</span><span style="font-family:var(--font-display);font-weight:800;font-size:1.4rem">Riddle</span></div>
-      <div class="rq">${esc(r[2])}<b>What am I?</b></div>
+      <div class="rq">${esc(r[2])}<b>${Q}</b></div>
       <div id="r-ans">${c.d ? ansHTML(r) : ""}</div>
       <div class="rbtns">${c.d ? "" : `<button class="btn light" id="r-show">Show the answer</button>`}<button class="btn clear" id="r-close">Back to the cards</button></div></div>`;
     document.body.appendChild(o);
@@ -1573,7 +1575,7 @@ function spellKeys(stage, head, wire) {
 function start() {
   keyHandler = null; stopTimer();
   if (!ALL.length && !NOWORDS.includes(state.game)) { $("#stage").innerHTML = `<p>The word lists could not be loaded. Please check your Internet connection and reload the page.</p>`; return; }
-  ({ mystery, hunt, wheel, groups, memory, search, oddone, anagram, truefalse, flip, riddle, whack, spell })[state.game]();
+  ({ mystery, hunt, wheel, groups, memory, search, oddone, anagram, truefalse, flip, riddle, riddleit: () => riddle("it"), whack, spell })[state.game]();
 }
 drawSettings(); start();
 </script>
