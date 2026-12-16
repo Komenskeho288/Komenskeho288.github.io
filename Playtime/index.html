@@ -1315,6 +1315,7 @@ function sbVoice(acc) {
 }
 function sbText(n) {
   if (n.startsWith("ex-")) return SB_EX[n.slice(3)][0];
+  if (n === "z") return "zed"; /* user: "zed" in both accents */
   return /^[a-z]$/.test(n) ? n.toUpperCase() : n;
 }
 function sbSay(n, slow, acc, text) {
