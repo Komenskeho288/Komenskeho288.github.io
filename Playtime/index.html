@@ -170,7 +170,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 @keyframes nof { 0% { background: var(--bad-soft); border-color: var(--bad); } }
 .btn.tf { min-width: 130px; font-size: 1.1rem; padding: 12px 18px; } .btn.tf.yes { background: var(--good); border-color: var(--good); } .btn.tf.no { background: var(--bad); border-color: var(--bad); }
 
-/* Flip tiles */
+/* Peekaboo cards */
 .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .ftile { position: relative; border: 0; padding: 0; background: none; aspect-ratio: 3 / 4.5; perspective: 900px; width: 100%; }
 .ftile .fin { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3,.7,.3,1.15); }
@@ -187,18 +187,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .fone-in { max-width: 330px; margin: 0 auto; }
 .fone .ftile .ftx { font-size: 1.35rem; } .fone .ftile .ftx.long { font-size: 1.15rem; }
 @media (prefers-reduced-motion: reduce) { .ftile .fin { transition: none; } }
-/* Spin the wheel */
-.spin-wrap { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 22px; align-items: center; }
-@media (max-width: 700px) { .spin-wrap { grid-template-columns: 1fr; } }
-.spin-box { position: relative; width: 100%; max-width: 340px; margin: 0 auto; }
-.spin-wheel { width: 100%; display: block; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(0,0,0,.2)); }
-.spin-wheel text { fill: #fff; font-family: var(--font-display); font-weight: 800; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
-.spin-pin { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0; border: 16px solid transparent; border-top: 28px solid var(--ink); border-bottom: 0; z-index: 2; }
-.spin-go { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 19%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--ink);
-  background: #ffd23f; color: #15203a; font-family: var(--font-display); font-weight: 800; font-size: .8rem; padding: 0; }
-.spin-q { min-height: 120px; background: var(--accent-soft); border-radius: 14px; padding: 16px 18px; display: grid; align-content: center; }
-.spin-big { font-family: var(--font-display); font-size: clamp(1.3rem, 3vw, 1.9rem); font-weight: 800; line-height: 1.2; }
-/* Whack-a-mole */
+/* Bop the mole */
 .holes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 560px; margin: 0 auto; user-select: none; -webkit-user-select: none; }
 .hole { position: relative; aspect-ratio: 1 / 0.95; overflow: hidden; border-radius: 12px; background: linear-gradient(#bfe6a8, #8fcf6e); }
 .hole .pit { position: absolute; left: 10%; right: 10%; bottom: 8%; height: 24%; border-radius: 50%; background: radial-gradient(#2b1a10, #4a2f1d); }
@@ -238,7 +227,7 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
   <div class="games" id="games"></div>
   <section class="stage" id="stage" aria-live="polite"></section>
 
-  <footer>Words come from the Vocabulary tab (Levels 1 to 7). Hints are short English definitions, synonyms and opposites. Nothing is saved or sent; each computer only remembers which Word Wheel puzzle you reached. Pictures on the Flip Tiles: <a href="https://github.com/jdecked/twemoji">Twemoji</a> (© Twitter, Inc. and other contributors, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), put together into funny scenes for this site.</footer>
+  <footer>Words come from the Vocabulary tab (Levels 1 to 7). Hints are short English definitions, synonyms and opposites. Nothing is saved or sent; each computer only remembers which Word Wheel puzzle you reached. Pictures on the Peekaboo Cards: <a href="https://github.com/jdecked/twemoji">Twemoji</a> (© Twitter, Inc. and other contributors, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), put together into funny scenes for this site.</footer>
 </div>
 
 <script src="/English_Vocabulary/words.js"></script>
@@ -246,7 +235,6 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
 <script src="/English_Vocabulary/groups.js"></script>
 <script src="/English_Vocabulary/thesaurus.js"></script>
 <script src="fliptiles.js"></script>
-<script src="spinwheel.js"></script>
 <script>
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
@@ -304,9 +292,8 @@ const defText = en => esc(DEF.get(en.toLowerCase()) || "");
 
 /* ---------- Settings ---------- */
 const GAMES = [
-  { id: "flip",    ic: "🎴", name: "Flip Tiles",   about: "Funny picture tiles with questions. Answer, then turn the tile over and check." },
-  { id: "spin",    ic: "🎯", name: "Spin the Wheel", about: "Spin and talk: questions to ask a friend, Would you rather...? and fairy tales." },
-  { id: "whack",   ic: "🔨", name: "Whack-a-Mole", about: "Moles pop up with words. Hit only the ones from the group. Be quick!" },
+  { id: "flip",    ic: "🎴", name: "Peekaboo Cards", about: "Funny picture cards with questions. Answer, then turn the card over and check." },
+  { id: "whack",   ic: "🔨", name: "Bop the Mole", about: "Moles pop up with words. Bop only the ones from the group. Be quick!" },
   { id: "mystery", ic: "🟩", name: "Mystery Word", about: "Find the hidden word in 6 tries. Colours tell you which letters are right." },
   { id: "hunt",    ic: "🌼", name: "Letter Hunt",  about: "Guess the word letter by letter. Wrong letters blow the dandelion seeds away; right ones grow them back." },
   { id: "wheel",   ic: "🎡", name: "Word Wheel",   about: "Join the letters on the wheel to make words and fill the crossword." },
@@ -317,7 +304,7 @@ const GAMES = [
   { id: "anagram", ic: "🔀", name: "Anagram Race", about: "Put the mixed-up letters in order. How many words can you make before time runs out?" },
   { id: "truefalse", ic: "⚡", name: "True or False", about: "Does the meaning match the word? Answer fast!" }
 ];
-const NOWORDS = ["flip", "spin"];   // games that don't use the word levels
+const NOWORDS = ["flip"];   // games that don't use the word levels
 const state = Object.assign({ levels: ["p1"], game: "mystery", len: 5, memMode: "meaning", searchClue: "words", anaTime: 90, tfTime: 60 }, store.get("wp-settings", {}));
 state.levels = state.levels.filter(id => LEVELS.some(l => l.id === id));
 if (!state.levels.length && LEVELS.length) state.levels = [LEVELS[0].id];
@@ -1104,7 +1091,7 @@ function truefalse() {
   };
 }
 
-/* =================== 11. Flip Tiles (question on the front, answer on the back) =================== */
+/* =================== 11. Peekaboo Cards (question on the front, answer on the back) =================== */
 const TILECOL = ["#1e88e5", "#d32f2f", "#f57c00", "#2e8b57", "#c158dc", "#3446b8", "#2bb38a", "#e64a19", "#8e44ad"];
 const emoCode = e => { let c = [...e].map(ch => ch.codePointAt(0).toString(16)); if (!c.includes("200d")) c = c.filter(x => x !== "fe0f"); return c.join("-"); };
 const bold = s => esc(s).replace(/\*(.+?)\*/g, "<b>$1</b>");
@@ -1123,15 +1110,15 @@ function flip() {
   stage.innerHTML = `
     <div class="stage-head">
       <div class="row">${sets.map(s => `<button class="chip" data-fs="${s.id}" aria-pressed="${s === set}">${s.icon} ${esc(s.name)}</button>`).join("")}</div>
-      <div class="row"><button class="chip" data-fv="all" aria-pressed="${!one}">All tiles</button><button class="chip" data-fv="one" aria-pressed="${one}">One at a time</button></div>
+      <div class="row"><button class="chip" data-fv="all" aria-pressed="${!one}">All cards</button><button class="chip" data-fv="one" aria-pressed="${one}">One at a time</button></div>
     </div>
-    <div class="hint" style="margin-bottom:12px">${esc(set.how)} Tap a tile to turn it over.</div>
+    <div class="hint" style="margin-bottom:12px">${esc(set.how)} Tap a card to turn it over.</div>
     <div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn ghost" id="f-mix">Shuffle</button><button class="btn ghost" id="f-back">Turn all back</button></div>
     <div id="f-grid"></div>`;
   stage.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => { state.flipSet = b.dataset.fs; save(); flip(); });
   stage.querySelectorAll("[data-fv]").forEach(b => b.onclick = () => { state.flipView = b.dataset.fv; save(); flip(); });
   const tile = i => { const t = set.tiles[i];
-    return `<button class="ftile" data-t="${i}" style="--c:${TILECOL[i % TILECOL.length]}" aria-label="Tile ${i + 1}: ${esc(t[0].replace(/\*/g, ""))}">
+    return `<button class="ftile" data-t="${i}" style="--c:${TILECOL[i % TILECOL.length]}" aria-label="Card ${i + 1}: ${esc(t[0].replace(/\*/g, ""))}">
       <span class="fin"><span class="side fr">${picHTML(t[2])}<span class="ftx${t[0].length > 44 ? " long" : ""}"><span>${bold(t[0])}</span></span></span>
       <span class="side bk">${picHTML(t[3])}<span class="ftx${t[1].length > 44 ? " long" : ""}"><span>${bold(t[1])}</span></span></span></span></button>`; };
   function draw() {
@@ -1156,65 +1143,7 @@ function flip() {
   };
 }
 
-/* =================== 12. Spin the Wheel (questions to talk about) =================== */
-function spin() {
-  const stage = $("#stage"), sets = typeof SPINSETS !== "undefined" ? SPINSETS : [];
-  if (!sets.length) { stage.innerHTML = `<p>The questions could not be loaded. Please reload the page.</p>`; return; }
-  const set = sets.find(s => s.id === state.spinSet) || sets[0];
-  let left = set.items.slice(), turn = 0, busy = false, last = -1;
-  stage.innerHTML = `
-    <div class="stage-head">
-      <div class="row">${sets.map(s => `<button class="chip" data-ss="${s.id}" aria-pressed="${s === set}">${s.icon} ${esc(s.name)}</button>`).join("")}</div>
-    </div>
-    <div class="hint" style="margin-bottom:12px">${esc(set.how)}</div>
-    <div class="spin-wrap">
-      <div class="spin-box"><div class="spin-pin"></div><svg viewBox="-110 -110 220 220" class="spin-wheel" id="sp-wheel"></svg>
-        <button class="spin-go" id="sp-go">SPIN</button></div>
-      <div><div class="spin-q" id="sp-q"><span class="muted">Press SPIN or tap the wheel.</span></div>
-        <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="sp-rem" ${state.spinRemove !== false ? "checked" : ""}> Take the question off the wheel after it comes up</label>
-        <div class="row" style="margin-top:10px"><button class="btn ghost" id="sp-reset">Put all questions back</button></div></div>
-    </div>`;
-  stage.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => { state.spinSet = b.dataset.ss; save(); spin(); });
-  const wheelEl = $("#sp-wheel");
-  function draw() {
-    const n = left.length, a = 2 * Math.PI / n;
-    wheelEl.style.transition = "none"; wheelEl.style.transform = `rotate(${turn}deg)`;
-    if (n === 1) { wheelEl.innerHTML = `<circle r="100" fill="${TILECOL[0]}"/><text y="10" font-size="28">1</text>`; return; }
-    wheelEl.innerHTML = left.map((q, i) => {
-      const a0 = i * a - Math.PI / 2, a1 = a0 + a, m = a0 + a / 2;
-      const p = (r, t) => `${(r * Math.cos(t)).toFixed(2)} ${(r * Math.sin(t)).toFixed(2)}`;
-      const col = TILECOL[(set.items.indexOf(q)) % TILECOL.length];
-      return `<path d="M0 0 L${p(100, a0)} A100 100 0 0 1 ${p(100, a1)} Z" fill="${col}" stroke="#fff" stroke-width="1.5"/>
-        <text transform="translate(${p(74, m)}) rotate(${m * 180 / Math.PI + 90})" font-size="${n > 12 ? 13 : 16}">${set.items.indexOf(q) + 1}</text>`;
-    }).join("") + `<circle r="18" fill="#fff"/>`;
-  }
-  function go() {
-    if (busy) return;
-    if (!left.length) { $("#sp-q").innerHTML = `<b>All questions are done!</b> <button class="btn" id="sp-again">Put them back</button>`; $("#sp-again").onclick = reset; return; }
-    if ($("#sp-rem").checked && last >= 0) { left.splice(last, 1); last = -1; draw(); }
-    if (!left.length) { go(); return; }
-    busy = true;
-    const n = left.length, seg = 360 / n, k = Math.floor(Math.random() * n);
-    const theta = (k + 0.2 + Math.random() * 0.6) * seg;           // where the pointer lands inside the slice
-    const target = 360 - theta, now = ((turn % 360) + 360) % 360;
-    turn += 360 * 4 + ((target - now + 360) % 360);
-    void wheelEl.getBoundingClientRect();
-    wheelEl.style.transition = matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "transform 3.6s cubic-bezier(.15,.7,.15,1)";
-    wheelEl.style.transform = `rotate(${turn}deg)`;
-    $("#sp-q").innerHTML = `<span class="muted">Spinning…</span>`;
-    setTimeout(() => {
-      busy = false; last = k; const q = left[k];
-      $("#sp-q").innerHTML = `<div class="label">Question ${set.items.indexOf(q) + 1}</div><div class="spin-big">${esc(q)} ${sayBtn(q)}</div>`;
-    }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 50 : 3700);
-  }
-  function reset() { left = set.items.slice(); last = -1; draw(); $("#sp-q").innerHTML = `<span class="muted">Press SPIN or tap the wheel.</span>`; }
-  $("#sp-go").onclick = go; wheelEl.onclick = go; $("#sp-reset").onclick = reset;
-  $("#sp-rem").onchange = e => { state.spinRemove = e.target.checked; save(); };
-  draw();
-  keyHandler = e => { if (e.key === " " || e.key === "Enter") { if (document.activeElement && document.activeElement.matches("button,input")) return; go(); e.preventDefault(); } };
-}
-
-/* =================== 13. Whack-a-Mole (hit only the moles with words from one group) =================== */
+/* =================== 12. Bop the Mole (hit only the moles with words from one group) =================== */
 const MOLE = `<svg viewBox="0 0 100 92" aria-hidden="true"><path d="M8 92V48a42 42 0 0 1 84 0v44z" fill="#8a5a3c"/><path d="M24 92V60a26 22 0 0 1 52 0v32z" fill="#c4936b"/>
   <circle cx="35" cy="36" r="6" fill="#1b1b1b"/><circle cx="65" cy="36" r="6" fill="#1b1b1b"/><circle cx="37" cy="34" r="2" fill="#fff"/><circle cx="67" cy="34" r="2" fill="#fff"/>
   <ellipse cx="50" cy="49" rx="10" ry="7" fill="#f28ba8"/><rect x="45" y="56" width="10" height="8" rx="2" fill="#fff" stroke="#d9c7b8"/><path d="M50 56v8" stroke="#d9c7b8"/>
@@ -1228,7 +1157,7 @@ function whack() {
   const others = gs.filter(g => g.name !== A.name && !clashes(g.name, A.name)).flatMap(g => g.words.filter(w => !A.words.includes(w)));
   let score = 0, hits = new Set(), missed = new Set(), wrong = new Set(), running = false, spawnT = null;
   stage.innerHTML = `
-    <div class="stage-head"><div class="hint">Hit only the moles with <b>${esc(A.name.toLowerCase())}</b>!</div>
+    <div class="stage-head"><div class="hint">Bop only the moles with <b>${esc(A.name.toLowerCase())}</b>!</div>
       <div class="row"><span class="muted small" id="m-time"></span><span class="chip" id="m-score">Score 0</span><button class="btn ghost" id="m-new">New group</button></div></div>
     <div class="holes" id="m-holes">${Array.from({ length: 9 }, (_, i) => `<div class="hole"><div class="pit"></div><button class="mole" data-h="${i}" tabindex="-1">${MOLE}<span class="mw"></span></button><div class="lip"></div></div>`).join("")}</div>
     <div class="msg" id="m-msg"></div><div id="m-end" style="text-align:center"><button class="btn" id="m-start">Start (${SECS} seconds)</button></div>`;
@@ -1284,7 +1213,7 @@ function whack() {
 function start() {
   keyHandler = null; stopTimer();
   if (!ALL.length && !NOWORDS.includes(state.game)) { $("#stage").innerHTML = `<p>The word lists could not be loaded. Please check your Internet connection and reload the page.</p>`; return; }
-  ({ mystery, hunt, wheel, groups, memory, search, oddone, anagram, truefalse, flip, spin, whack })[state.game]();
+  ({ mystery, hunt, wheel, groups, memory, search, oddone, anagram, truefalse, flip, whack })[state.game]();
 }
 drawSettings(); start();
 </script>

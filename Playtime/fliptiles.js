@@ -1,16 +1,16 @@
-/* Flip Tiles for the Playtime tab.
+/* Peekaboo Cards for the Playtime tab.
    Each tile: [ front text, back text, front picture, back picture ]
    *stars* make words bold. Pictures are made from emoji (Twemoji drawings, saved in img/):
    "emoji x y size [turn] [f]" separated by ";"  x, y = middle of the emoji in % of the picture,
    size = % of the picture width, turn = degrees, f = mirror. Later emoji are drawn on top. */
 var FLIPSETS = [
 { id: "dodoes", name: "Do or Does?", icon: "🐍",
-  how: "Read the question and answer it with a short answer. Then turn the tile over and check.",
+  how: "Read the question and answer it with a short answer. Then turn the card over and check.",
   tiles: [
   ["Does your pet wear glasses?", "Yes, it *does*. / No, it *doesn't*.", "🐶 50 55 72; 🕶️ 50 44 50", "🐱 50 56 70; 👓 50 50 44; ❓ 85 18 20"],
   ["Do snakes like cakes?", "No, they *don't*.", "🎂 64 64 52; 🐍 30 50 52 -10", "🐍 38 56 62; 🤢 78 26 28; 🎂 80 78 26 20"],
   ["Does a whale have a tail?", "Yes, it *does*.", "🐋 50 56 86", "🐳 50 62 68; 💦 26 20 26 0 f; 💦 74 20 26"],
-  ["Does your mom carry a bomb?", "Yes, she *does*. / No, she *doesn't*.", "👩 42 55 68; 💣 80 74 32", "🦸‍♀️ 50 56 74; ✨ 84 20 26; ✨ 16 76 20"],
+  ["Does your mum play the drum?", "Yes, she *does*. / No, she *doesn't*.", "👩 38 50 62; 🥁 76 74 38", "🙉 34 52 44; 👩 70 50 40 0 f; 🥁 72 78 30; 🎶 50 16 22"],
   ["Does your Math teacher wear skirts?", "Yes, he/she *does*. / No, he/she *doesn't*.", "👨‍🏫 42 52 66; 👗 80 72 34", "🕺 50 56 74; 🎶 82 22 24; 🎶 18 28 18 0 f"],
   ["Do Mabel and Bonnie like the same boy?", "Yes, they *do*. / No, they *don't*.", "👧 20 62 40; 👧 80 62 40 0 f; 👦 50 50 38; 💘 50 16 24", "🤷‍♂️ 50 56 70; ❓ 18 22 20; ❓ 82 22 20 0 f"],
   ["Does an alligator eat grass?", "No, it *doesn't*.", "🐊 48 60 80; 🌿 82 28 30", "🐊 42 60 70; 🍉 82 72 30"],
@@ -20,15 +20,15 @@ var FLIPSETS = [
   ["Do Rufus and Felix like the same girl?", "Yes, they *do*. / No, they *don't*.", "👦 20 62 40; 👦 80 62 40 0 f; 👧 50 50 38; 💘 50 16 24", "😱 50 54 68"],
   ["Does a bear have hair? (fur)", "Yes, it *does*.", "🐻 50 56 80", "🐻 40 58 64; ✂️ 82 26 28 -20"],
   ["Does your best friend have long hair?", "Yes, he/she *does*. / No, he/she *doesn't*.", "👱‍♀️ 50 56 74", "👩‍🦲 50 56 68; ❓ 84 22 22"],
-  ["Do Czech people build snowmen in their bathrooms?", "Yes, they *do*. / No, they *don't*.", "🛁 50 72 62; ⛄ 50 38 46", "⛄ 48 52 70; 🧼 84 78 24"],
+  ["Do Czech people build snowmen in their bathrooms?", "Yes, we *do*. / No, we *don't*.", "⛄ 52 46 50; 🛁 50 70 66", "⛄ 48 52 70; 🧼 84 78 24"],
   ["Do you live on the Moon?", "Yes, I *do*. / No, I *don't*.", "🌕 50 52 78; 🧑‍🚀 74 38 30", "🧑‍🚀 46 56 66; 🌍 82 24 28"],
-  ["Do apples always grow on trees?", "Yes, they *do*. / No, they *don't*.", "🌳 50 52 80; 🍎 34 44 16; 🍎 62 34 16", "🍎 30 62 34; 🍏 68 58 34; 🤔 50 20 24"],
-  ["Do ducks drive trucks?", "No, they *don't*.", "🚚 50 66 70; 🦆 36 34 32", "🚗 50 70 64; 🦆 42 42 34"],
+  ["Do apples grow on trees?", "Yes, they *do*.", "🌳 50 52 80; 🍎 34 44 16; 🍎 62 34 16", "🌳 40 52 74; 🍎 30 44 14; 🍏 52 34 14; 🧺 82 80 28; 😋 84 24 24"],
+  ["Do ducks drive trucks?", "No, they *don't*.", "🚚 50 66 70; 🦆 36 34 32", "🚲 50 68 70; 🦆 41 45 30"],
   ["Do you have three children?", "Yes, I *do*. / No, I *don't*.", "🐷 24 40 34; 🐷 76 40 34 0 f; 🐷 50 72 34", "👶 26 64 32; 👶 50 64 32; 👶 74 64 32; 😵 50 22 28"],
   ["Do polar bears eat a lot of penguins?", "No, they *don't*.", "🐻‍❄️ 34 56 58; 🐧 74 66 28; 🐧 88 72 20", "🐧 30 60 40; 🌍 72 46 42"],
   ["Do cats eat rats?", "Yes, they *do*. / No, they *don't*.", "🐈 38 60 62; 🐀 82 76 28", "🐀 44 62 58; 💪 82 28 28"],
   ["Do you like to hike?", "Yes, I *do*. / No, I *don't*.", "🏔️ 56 46 72; 🥾 26 74 32", "🛋️ 50 72 62; 😴 50 38 34"],
-  ["Do you sometimes read fairy tales in bed?", "Yes, I *do*. / No, I *don't*.", "📖 50 72 48; 🧚 26 30 34; 🐉 74 28 34", "🛏️ 50 72 62; 🦄 54 36 38; 💤 84 16 22"],
+  ["Do you sometimes read fairy tales in bed?", "Yes, I *do*. / No, I *don't*.", "📖 50 72 48; 🧚 26 30 34; 🐉 74 28 34", "🦄 30 54 30 0 f; 🛏️ 50 70 64; 💤 74 28 22"],
   ["Does your mamma have a llama?", "Yes, she *does*. / No, she *doesn't*.", "🦙 50 56 80", "👵 30 56 48; 🦙 72 56 50 0 f"],
   ["Does a snail get some mail?", "Yes, it *does*. / No, it *doesn't*.", "🐌 44 66 58; ✉️ 76 28 30 15", "🐌 38 66 54; 📬 76 50 40"],
   ["Do bats eat cats?", "No, they *don't*.", "🦇 50 34 54; 🐈 50 76 38", "🦇 42 44 54; 🦟 80 76 24"],
@@ -40,7 +40,7 @@ var FLIPSETS = [
 ] },
 
 { id: "fairy", name: "Fairy tales", icon: "🧚",
-  how: "Read the question about a fairy tale and answer it. Then turn the tile over and check.",
+  how: "Read the question about a fairy tale and answer it. Then turn the card over and check.",
   tiles: [
   ["Does Cinderella lose a shoe?", "Yes, she *does*.", "👸 44 56 68; 🕛 82 22 26", "👠 50 60 60; ✨ 82 24 24; ✨ 18 30 18"],
   ["Does Snow White live with seven dragons?", "No, she *doesn't*. She lives with seven dwarfs.", "👸 24 58 44; 🐉 60 34 26; 🐉 84 58 24 0 f; 🐲 60 80 24", "🏠 50 56 56; 🍎 84 78 22; 🧔 14 84 16; 🧔 30 86 16"],
@@ -61,7 +61,7 @@ var FLIPSETS = [
 ] },
 
 { id: "wh", name: "Wh- questions", icon: "❓",
-  how: "Make a question about the part in CAPITALS. Then turn the tile over and check.",
+  how: "Make a question about the part in CAPITALS. Then turn the card over and check.",
   tiles: [
   ["Reuben and Jasper drink milkshakes in a café *ON WEDNESDAYS*.", "*WHEN* do they drink milkshakes in a café?", "☕ 28 62 34; 🥤 66 56 46; 📅 84 20 24", "🐶 28 60 44; 🐶 72 60 44 0 f; 🥤 50 80 24"],
   ["Tilly often stays at home *BECAUSE SHE PLAYS COMPUTER GAMES*.", "*WHY* does she often stay at home?", "🏠 48 54 70; 🎮 80 76 28", "👧 34 56 50; 🎮 70 70 34; 🌙 84 16 20"],
