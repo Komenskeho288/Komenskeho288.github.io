@@ -202,6 +202,20 @@ button:disabled { cursor: default; opacity: 0.5; }
 .mole.hit svg, .mole.bad svg { animation: bonk .3s; }
 @keyframes bonk { 40% { transform: scaleY(.8) translateY(10%); } }
 
+
+/* Game groups */
+.ggroup { margin-bottom: 14px; }
+.gg-h { font-size: 1.25rem; font-weight: 800; margin: 0 0 8px; } .gg-h span { font-family: var(--font-body); font-size: .9rem; font-weight: 400; color: var(--muted); margin-left: 6px; }
+/* Spelling Bee */
+.sb-box { max-width: 520px; margin: 0 auto; text-align: center; padding: 16px; border-radius: 14px; background: #fff6d1; color: #15203a; }
+.sb-form { display: flex; gap: 8px; justify-content: center; }
+.sb-form input { width: min(260px, 60vw); font: 800 1.6rem var(--font-display); text-align: center; letter-spacing: .12em; text-transform: uppercase; padding: 6px 10px; border: 2px solid #15203a; border-radius: 10px; }
+.sb-ans { letter-spacing: .1em; }
+.sb-card { max-width: 420px; min-height: 230px; margin: 0 auto 14px; padding: 16px; border-radius: 16px; background: #fff6d1; color: #15203a; display: grid; place-items: center; text-align: center; gap: 6px; }
+.sb-big { font: 800 4rem/1 var(--font-display); }
+.sb-pics { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: 320px; } .sb-pics img { width: 64px; height: 64px; } .sb-pics.many img { width: 42px; height: 42px; }
+.sb-word { font-size: 1.6rem; } .sb-word b { color: #c2410c; font-weight: 800; }
+.sb-kb .key { text-transform: uppercase; } .sb-kb .key.on { background: #ffd23f; color: #15203a; }
 /* Top 10 and review */
 .top { max-width: 460px; margin: 12px auto; padding: 12px 14px; border: 2px solid #ffd23f; border-radius: 12px; background: var(--surface); }
 .top-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; font-weight: 600; }
@@ -228,7 +242,7 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
 <div class="wrap">
   <header>
     <h1 class="brand">Playtime</h1>
-    <p class="tagline">Puzzles with the words from the Vocabulary tab, and games to play with your class. Choose a game (and your level for the word puzzles).</p>
+    <p class="tagline">Word puzzles, listening and spelling, and question cards to play with your class. Choose a game.</p>
   </header>
 
   <div class="panel" id="level-panel">
@@ -236,7 +250,7 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
     <div class="row" id="levels"></div>
   </div>
 
-  <div class="games" id="games"></div>
+  <div id="games"></div>
   <section class="stage" id="stage" aria-live="polite"></section>
 
   <footer>Words come from the Vocabulary tab (Levels 1 to 7). Hints are short English definitions, synonyms and opposites. Nothing is sent anywhere; each computer only remembers which Word Wheel puzzle you reached and its own top 10 lists. Pictures on the Peekaboo Cards: <a href="https://github.com/jdecked/twemoji">Twemoji</a> (© Twitter, Inc. and other contributors, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), put together into funny scenes for this site.</footer>
@@ -304,19 +318,23 @@ const defText = en => esc(DEF.get(en.toLowerCase()) || "");
 
 /* ---------- Settings ---------- */
 const GAMES = [
-  { id: "flip",    ic: "🎴", name: "Peekaboo Cards", about: "Funny picture cards with questions. Answer, then turn the card over and check." },
-  { id: "whack",   ic: "🦫", name: "Bop the Beaver", about: "Beavers pop up with words. Bop only the ones from the group. Be quick!" },
-  { id: "mystery", ic: "🟩", name: "Mystery Word", about: "Find the hidden word in 6 tries. Colours tell you which letters are right." },
-  { id: "hunt",    ic: "🌼", name: "Letter Hunt",  about: "Guess the word letter by letter. Wrong letters blow the dandelion seeds away; right ones grow them back." },
-  { id: "wheel",   ic: "🎡", name: "Word Wheel",   about: "Join the letters on the wheel to make words and fill the crossword." },
-  { id: "groups",  ic: "🧺", name: "Word Groups",  about: "Sort 16 words into 4 groups that belong together." },
-  { id: "memory",  ic: "🃏", name: "Memory Pairs", about: "Turn over cards to match each word with its meaning or its opposite." },
-  { id: "search",  ic: "🔍", name: "Word Search",  about: "Find the hidden words in a square of letters." },
-  { id: "oddone",  ic: "🐑", name: "Odd One Out",  about: "Three words belong together. Which one doesn't?" },
-  { id: "anagram", ic: "🔀", name: "Anagram Race", about: "Put the mixed-up letters in order. How many words can you make before time runs out?" },
-  { id: "truefalse", ic: "⚡", name: "True or False", about: "Does the meaning match the word? Answer fast!" }
+  { id: "mystery", grp: "word", ic: "🟩", name: "Mystery Word", about: "Find the hidden word in 6 tries. Colours tell you which letters are right." },
+  { id: "hunt", grp: "word",    ic: "🌼", name: "Letter Hunt",  about: "Guess the word letter by letter. Wrong letters blow the dandelion seeds away; right ones grow them back." },
+  { id: "wheel", grp: "word",   ic: "🎡", name: "Word Wheel",   about: "Join the letters on the wheel to make words and fill the crossword." },
+  { id: "groups", grp: "word",  ic: "🧺", name: "Word Groups",  about: "Sort 16 words into 4 groups that belong together." },
+  { id: "memory", grp: "word",  ic: "🃏", name: "Memory Pairs", about: "Turn over cards to match each word with its meaning or its opposite." },
+  { id: "search", grp: "word",  ic: "🔍", name: "Word Search",  about: "Find the hidden words in a square of letters." },
+  { id: "oddone", grp: "word",  ic: "🐑", name: "Odd One Out",  about: "Three words belong together. Which one doesn't?" },
+  { id: "anagram", grp: "word", ic: "🔀", name: "Anagram Race", about: "Put the mixed-up letters in order. How many words can you make before time runs out?" },
+  { id: "truefalse", grp: "word", ic: "⚡", name: "True or False", about: "Does the meaning match the word? Answer fast!" },
+  { id: "whack", grp: "word",   ic: "🦫", name: "Bop the Beaver", about: "Beavers pop up with words. Bop only the ones from the group. Be quick!" },
+  { id: "spell", grp: "sound",   ic: "🐝", name: "Spelling Bee", about: "Listen to letters and numbers and type them. Or press a key and hear its name and an example word." },
+  { id: "flip", grp: "grammar",    ic: "🎴", name: "Peekaboo Cards", about: "Funny picture cards with questions. Answer, then turn the card over and check." }
 ];
+const GROUPS_OF_GAMES = [["word", "Vocabulary Fun", "Puzzles with the words from the Vocabulary tab"], ["sound", "Spelling Fun", "Listen and spell"], ["grammar", "Grammar Fun", "Questions and answers to talk about"]];
 const NOWORDS = ["flip"];   // games that don't use the word levels
+const usesLevels = () => !NOWORDS.includes(state.game) && !(state.game === "spell" && (state.sbMode === "keys" || (state.sbWhat || "letters") !== "words"));
+function levelPanel() { const off = !usesLevels(); $("#level-panel").hidden = off; document.body.classList.toggle("nolv", off); }
 const state = Object.assign({ levels: ["p1"], game: "mystery", len: 5, memMode: "meaning", searchClue: "words", anaTime: 90, tfTime: 60 }, store.get("wp-settings", {}));
 state.levels = state.levels.filter(id => LEVELS.some(l => l.id === id));
 if (!state.levels.length && LEVELS.length) state.levels = [LEVELS[0].id];
@@ -326,9 +344,9 @@ const pool = () => ALL.filter(w => state.levels.includes(w.lvl));
 
 function drawSettings() {
   $("#levels").innerHTML = LEVELS.map(l => `<button class="chip" data-l="${l.id}" aria-pressed="${state.levels.includes(l.id)}">${esc(l.title)}</button>`).join("");
-  $("#level-panel").hidden = NOWORDS.includes(state.game);
-  document.body.classList.toggle("nolv", NOWORDS.includes(state.game));
-  $("#games").innerHTML = GAMES.map(g => `<button class="game-card" data-g="${g.id}" aria-pressed="${state.game === g.id}"><div class="ic">${g.ic}</div><div><b>${g.name}</b><span>${g.about}</span></div></button>`).join("");
+  levelPanel();
+  $("#games").innerHTML = GROUPS_OF_GAMES.map(([id, name, about]) => `<section class="ggroup ggroup-${id}"><h2 class="gg-h">${name} <span>${about}</span></h2>
+    <div class="games">${GAMES.filter(g => g.grp === id).map(g => `<button class="game-card" data-g="${g.id}" aria-pressed="${state.game === g.id}"><div class="ic">${g.ic}</div><div><b>${g.name}</b><span>${g.about}</span></div></button>`).join("")}</div></section>`).join("");
 }
 document.addEventListener("click", e => {
   const l = e.target.closest("[data-l]"), g = e.target.closest("[data-g]");
@@ -339,6 +357,7 @@ document.addEventListener("click", e => {
   } else if (g) state.game = g.dataset.g;
   else return;
   save(); drawSettings(); start();
+  if (g) $("#stage").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 });
 
 /* ---------- Voice (device voice, British) ---------- */
@@ -1264,11 +1283,175 @@ function whack() {
   keyHandler = null;
 }
 
+/* =================== 13. Spelling Bee (hear letters and numbers, type them; press a key to hear it) =================== */
+const SB_EX = {"a":["apple","🍎"],"b":["bee","🐝"],"c":["cat","🐈"],"d":["dog","🐕"],"e":["egg","🥚"],"f":["fish","🐟"],"g":["guitar","🎸"],"h":["house","🏠"],
+ "i":["ice cream","🍦"],"j":["juice","🧃"],"k":["kite","🪁"],"l":["lion","🦁"],"m":["moon","🌙"],"n":["nose","👃"],"o":["orange","🍊"],"p":["pizza","🍕"],
+ "q":["queen","👑"],"r":["rabbit","🐇"],"s":["sun","☀️"],"t":["tree","🌳"],"u":["umbrella","☂️"],"v":["violin","🎻"],"w":["watch","⌚"],"x":["fox","🦊"],
+ "y":["yo-yo","🪀"],"z":["zebra","🦓"],
+ "0":["zero degrees","❄️"],"1":["one apple","🍎"],"2":["two cats","🐈"],"3":["three bees","🐝"],"4":["four fish","🐟"],"5":["five stars","⭐"],
+ "6":["six eggs","🥚"],"7":["seven ducks","🦆"],"8":["eight bananas","🍌"],"9":["nine balloons","🎈"]};
+const SB_AUDIO = {};
+function sbClip(name) {
+  const acc = state.sbAcc === "us" ? "us" : "uk", key = acc + "/" + name;
+  if (!SB_AUDIO[key]) { SB_AUDIO[key] = new Audio(`audio/${key}.mp3`); SB_AUDIO[key].preload = "auto"; }
+  return SB_AUDIO[key];
+}
+let SB_PLAY = 0;
+/* Voice: this computer's own voice; the recordings play only when the device has no English voice (user's choice). */
+const SB_SS = "speechSynthesis" in window ? window.speechSynthesis : null;
+/* Browsers load their voices a moment after the page opens: wait for them (up to 3 s) before falling back to a recording. */
+const SB_READY = !SB_SS ? Promise.resolve() : new Promise(res => {
+  if (SB_SS.getVoices().length) return res();
+  const t = setTimeout(res, 3000), ok = () => { if (SB_SS.getVoices().length) { clearTimeout(t); res(); } };
+  if (SB_SS.addEventListener) SB_SS.addEventListener("voiceschanged", ok); else SB_SS.onvoiceschanged = ok;
+  const poll = setInterval(() => { if (SB_SS.getVoices().length) { clearInterval(poll); ok(); } }, 150); setTimeout(() => clearInterval(poll), 3000);
+});
+function sbVoice(acc) {
+  if (!SB_SS) return null;
+  const vs = SB_SS.getVoices(), want = acc === "us" ? /en[-_]US/i : /en[-_]GB/i, off = !navigator.onLine;
+  const ok = v => !off || v.localService;
+  return vs.find(v => want.test(v.lang) && ok(v) && /natural|online|google/i.test(v.name)) || vs.find(v => want.test(v.lang) && ok(v))
+    || vs.find(v => /^en/i.test(v.lang) && ok(v)) || null;
+}
+function sbText(n) {
+  if (n.startsWith("ex-")) return SB_EX[n.slice(3)][0];
+  if (n === "z") return "zed"; /* user: "zed" in both accents */
+  return /^[a-z]$/.test(n) ? n.toUpperCase() : n;
+}
+function sbSay(n, slow, acc, text) {
+  return new Promise((res, rej) => {
+    const v = sbVoice(acc); if (!v) return rej();
+    const u = new SpeechSynthesisUtterance(text || sbText(n)); u.voice = v; u.lang = v.lang; u.rate = slow ? 0.6 : 0.8;
+    let started = false, over = false;
+    const fin = ok => { if (over) return; over = true; clearTimeout(t); ok ? res() : rej(); };
+    const t = setTimeout(() => { if (!started) { SB_SS.cancel(); fin(false); } }, 2500);
+    u.onstart = () => { started = true; };
+    u.onend = () => fin(true); u.onerror = () => fin(started);
+    window._sbU = u; SB_SS.speak(u);
+  });
+}
+function sbPlay(names, gap) {
+  const my = ++SB_PLAY, acc = state.sbAcc === "us" ? "us" : "uk", slow = gap >= 900;
+  Object.values(SB_AUDIO).forEach(a => { a.pause(); });
+  if (SB_SS) SB_SS.cancel();
+  const clip = n => new Promise(res => {
+    const a = sbClip(n); a.currentTime = 0;
+    const done = () => { a.onended = a.onerror = null; res(); };
+    a.onended = done; a.onerror = done;
+    const pr = a.play(); if (pr && pr.catch) pr.catch(done);
+  });
+  const one = n => sbVoice(acc) ? sbSay(n, slow, acc).catch(() => clip(n)) : clip(n);
+  /* A row of letters and numbers is read as one sentence ("M, X, T."): computer voices say each one more clearly that way than one by one. */
+  if (names.length > 1 && !names.some(n => n.startsWith("ex-")))
+    return SB_READY.then(() => {
+      if (my !== SB_PLAY) return;
+      if (!sbVoice(acc)) return names.reduce((p, n, i) => p.then(() => my !== SB_PLAY ? null : clip(n).then(() => new Promise(r => setTimeout(r, i < names.length - 1 ? gap : 0)))), Promise.resolve());
+      return sbSay(names[0], slow, acc, names.map(sbText).join(slow ? ". " : ", ") + ".").catch(() => {});
+    });
+  return names.reduce((p, n, i) => p.then(() => my !== SB_PLAY ? null : one(n).then(() => new Promise(r => setTimeout(r, i < names.length - 1 ? gap : 0)))), SB_READY);
+}
+const SB_ABC = "abcdefghijklmnopqrstuvwxyz";
+function spell() {
+  const stage = $("#stage"), mode = state.sbMode || "type", acc = state.sbAcc === "us" ? "us" : "uk";
+  levelPanel();
+  const head = `<div class="stage-head">
+      <div class="row"><button class="chip" data-sm="type" aria-pressed="${mode === "type"}">🎧 Listen and type</button><button class="chip" data-sm="keys" aria-pressed="${mode === "keys"}">⌨️ Press a key</button></div>
+      <div class="row"><button class="chip" data-sa="uk" aria-pressed="${acc === "uk"}">🇬🇧 British</button><button class="chip" data-sa="us" aria-pressed="${acc === "us"}">🇺🇸 American</button></div>
+    </div>`;
+  const wire = () => {
+    stage.querySelectorAll("[data-sm]").forEach(b => b.onclick = () => { state.sbMode = b.dataset.sm; save(); spell(); });
+    stage.querySelectorAll("[data-sa]").forEach(b => b.onclick = () => { state.sbAcc = b.dataset.sa; save(); spell(); });
+  };
+  if (mode === "keys") return spellKeys(stage, head, wire);
+  const what = state.sbWhat || "letters", len = state.sbLen || 3, ROUNDS = 10;
+  const OPTS = { letters: "Letters", numbers: "Numbers", mix: "Letters and numbers", words: "Spelled words" };
+  const lenRow = what === "numbers"
+    ? [["20", "0 to 20"], ["100", "0 to 100"]].map(([v, t]) => `<button class="chip" data-sl="${v}" aria-pressed="${String(state.sbNum || "20") === v}">${t}</button>`).join("")
+    : what === "words" ? `<span class="small muted">Words from the levels you chose above.</span>`
+    : `<span class="label" style="margin:0">How many</span>` + [1, 3, 5].map(v => `<button class="chip" data-sl="${v}" aria-pressed="${len === v}">${v}</button>`).join("");
+  stage.innerHTML = head + `
+    <div class="row" style="margin-bottom:8px">${Object.entries(OPTS).map(([k, t]) => `<button class="chip" data-sw="${k}" aria-pressed="${what === k}">${t}</button>`).join("")}</div>
+    <div class="row" style="margin-bottom:12px">${lenRow}</div>
+    <div class="sb-box" id="sb-box">
+      <div class="muted small" id="sb-round"></div>
+      <div class="row" style="justify-content:center;margin:8px 0"><button class="btn" id="sb-again">🔊 Listen again</button><button class="btn ghost" id="sb-slow">🐢 Slowly</button></div>
+      <form id="sb-form" class="sb-form"><input id="sb-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type what you hear"><button class="btn">Check</button></form>
+      <div class="msg" id="sb-msg"></div><div id="sb-next" style="text-align:center"></div>
+    </div><div id="sb-end"></div>`;
+  wire();
+  stage.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { state.sbWhat = b.dataset.sw; save(); spell(); });
+  stage.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => { if (what === "numbers") state.sbNum = b.dataset.sl; else state.sbLen = +b.dataset.sl; save(); spell(); });
+  const words = shuffle(pool().filter(w => plain(w) && w.en.length >= 3 && w.en.length <= 8));
+  function make(r) {
+    if (what === "numbers") { const n = Math.floor(Math.random() * ((state.sbNum === "100" ? 100 : 20) + 1)); return { ans: String(n), clips: [String(n)] }; }
+    if (what === "words" && words.length) { const w = words[r % words.length].en; return { ans: w, clips: [...w], word: w }; }
+    let s = "";
+    for (let i = 0; i < len; i++) s += what === "mix" ? (i % 2 ? pick("0123456789") : pick(SB_ABC)) : pick(SB_ABC);
+    if (what === "mix" && len > 1) s = shuffle([...s]).join("");
+    return { ans: s, clips: [...s] };
+  }
+  let round = 0, score = 0, cur, log = [], answered = false;
+  const play = slow => sbPlay(cur.clips, slow ? 900 : 350);
+  function next() {
+    if (round === ROUNDS) return end();
+    round++; answered = false; cur = make(round);
+    $("#sb-round").textContent = `Round ${round} of ${ROUNDS} · Score ${score}`;
+    $("#sb-in").value = ""; $("#sb-in").disabled = false; $("#sb-msg").textContent = ""; $("#sb-msg").className = "msg"; $("#sb-next").innerHTML = "";
+    $("#sb-in").focus(); play(false);
+  }
+  const norm = s => s.toLowerCase().replace(/[\s,.\-]/g, "");
+  $("#sb-form").onsubmit = e => {
+    e.preventDefault();
+    if (answered) { const n = $("#sb-go"); if (n) n.click(); return; }
+    const said = $("#sb-in").value; if (!said.trim()) return;
+    answered = true; $("#sb-in").disabled = true;
+    const ok = norm(said) === cur.ans; if (ok) score++;
+    log.push({ ok, said, ans: cur.ans, clips: cur.clips });
+    $("#sb-msg").className = "msg " + (ok ? "good" : "bad");
+    $("#sb-msg").innerHTML = ok ? esc(pick(PRAISE)) : `Not quite. It was <b class="sb-ans">${esc(cur.ans.toUpperCase())}</b>.`;
+    $("#sb-round").textContent = `Round ${round} of ${ROUNDS} · Score ${score}`;
+    $("#sb-next").innerHTML = `<button class="btn" id="sb-go">${round === ROUNDS ? "See my score" : "Next"}</button>`;
+    $("#sb-go").onclick = next; $("#sb-go").focus();
+  };
+  $("#sb-again").onclick = () => play(false); $("#sb-slow").onclick = () => play(true);
+  function end() {
+    $("#sb-box").hidden = true;
+    const li = x => `<li><button class="say" data-sbp="${log.indexOf(x)}" title="Listen" aria-label="Listen">🔊</button> <b class="sb-ans">${esc(x.ans.toUpperCase())}</b>${x.ok ? "" : ` <span class="muted">(you wrote ${esc(x.said)})</span>`}</li>`;
+    $("#sb-end").innerHTML = `<div class="reveal"><div class="w">${score} out of ${ROUNDS}</div><div>${score >= 8 ? pick(PRAISE) : "Good effort!"}</div>
+      <button class="btn" style="margin-top:10px" id="sb-play">Play again</button></div>
+      ${reviewHTML("Right", log.filter(x => x.ok).map(li), "Listen to these again", log.filter(x => !x.ok).map(li))}`;
+    $("#sb-play").onclick = spell;
+    $("#sb-end").onclick = e => { const b = e.target.closest("[data-sbp]"); if (b) sbPlay(log[+b.dataset.sbp].clips, 500); };
+  }
+  keyHandler = null;
+  next();
+}
+function spellKeys(stage, head, wire) {
+  const rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  stage.innerHTML = head + `
+    <div class="hint" style="margin-bottom:12px">Press a key on your keyboard, or tap a key below. You hear its name and an example word.</div>
+    <div class="sb-card" id="sb-card"><span class="muted">Press any letter or number.</span></div>
+    <div class="kb sb-kb" id="sb-kb">${rows.map(r => `<div class="kr">${[...r].map(c => `<button class="key" data-k="${c}">${c}</button>`).join("")}</div>`).join("")}</div>`;
+  wire();
+  function show(c) {
+    const [word, emo] = SB_EX[c], n = /\d/.test(c) ? +c : 1;
+    const pics = Array.from({ length: n === 0 ? 1 : n }, () => `<img src="img/${emoCode(emo)}.svg" alt="">`).join("");
+    const big = /\d/.test(c) ? `<span class="sb-big">${c}</span>` : `<span class="sb-big">${c.toUpperCase()}${c}</span>`;
+    const hl = /\d/.test(c) ? esc(word) : esc(word).replace(new RegExp(c, "i"), m => `<b>${m}</b>`);
+    $("#sb-card").innerHTML = `${big}<div class="sb-pics ${n > 4 ? "many" : ""}">${pics}</div><div class="sb-word">${hl}</div>`;
+    stage.querySelectorAll(".key.on").forEach(k => k.classList.remove("on"));
+    const k = $(`[data-k="${c}"]`, stage); if (k) k.classList.add("on");
+    sbPlay([c, "ex-" + c], 450);
+  }
+  $("#sb-kb").onclick = e => { const b = e.target.closest("[data-k]"); if (b) show(b.dataset.k); };
+  keyHandler = e => { const c = e.key.toLowerCase(); if (/^[a-z0-9]$/.test(c)) { show(c); e.preventDefault(); } };
+}
+
 /* ---------- Start ---------- */
 function start() {
   keyHandler = null; stopTimer();
   if (!ALL.length && !NOWORDS.includes(state.game)) { $("#stage").innerHTML = `<p>The word lists could not be loaded. Please check your Internet connection and reload the page.</p>`; return; }
-  ({ mystery, hunt, wheel, groups, memory, search, oddone, anagram, truefalse, flip, whack })[state.game]();
+  ({ mystery, hunt, wheel, groups, memory, search, oddone, anagram, truefalse, flip, whack, spell })[state.game]();
 }
 drawSettings(); start();
 </script>
