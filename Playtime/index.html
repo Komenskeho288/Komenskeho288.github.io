@@ -1299,7 +1299,13 @@ function sbClip(name) {
 let SB_PLAY = 0;
 /* Voice: this computer's own voice; the recordings play only when the device has no English voice (user's choice). */
 const SB_SS = "speechSynthesis" in window ? window.speechSynthesis : null;
-if (SB_SS) { SB_SS.getVoices(); SB_SS.addEventListener && SB_SS.addEventListener("voiceschanged", () => SB_SS.getVoices()); }
+/* Browsers load their voices a moment after the page opens: wait for them (up to 3 s) before falling back to a recording. */
+const SB_READY = !SB_SS ? Promise.resolve() : new Promise(res => {
+  if (SB_SS.getVoices().length) return res();
+  const t = setTimeout(res, 3000), ok = () => { if (SB_SS.getVoices().length) { clearTimeout(t); res(); } };
+  if (SB_SS.addEventListener) SB_SS.addEventListener("voiceschanged", ok); else SB_SS.onvoiceschanged = ok;
+  const poll = setInterval(() => { if (SB_SS.getVoices().length) { clearInterval(poll); ok(); } }, 150); setTimeout(() => clearInterval(poll), 3000);
+});
 function sbVoice(acc) {
   if (!SB_SS) return null;
   const vs = SB_SS.getVoices(), want = acc === "us" ? /en[-_]US/i : /en[-_]GB/i, off = !navigator.onLine;
@@ -1334,7 +1340,7 @@ function sbPlay(names, gap) {
     const pr = a.play(); if (pr && pr.catch) pr.catch(done);
   });
   const one = n => sbVoice(acc) ? sbSay(n, slow, acc).catch(() => clip(n)) : clip(n);
-  return names.reduce((p, n, i) => p.then(() => my !== SB_PLAY ? null : one(n).then(() => new Promise(r => setTimeout(r, i < names.length - 1 ? gap : 0)))), Promise.resolve());
+  return names.reduce((p, n, i) => p.then(() => my !== SB_PLAY ? null : one(n).then(() => new Promise(r => setTimeout(r, i < names.length - 1 ? gap : 0)))), SB_READY);
 }
 const SB_ABC = "abcdefghijklmnopqrstuvwxyz";
 function spell() {
