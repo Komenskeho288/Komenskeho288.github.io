@@ -201,6 +201,18 @@ button:disabled { cursor: default; opacity: 0.5; }
 .mole.hit .mw { background: #2e9e5b; color: #fff; } .mole.bad .mw { background: #d32f2f; color: #fff; }
 .mole.hit svg, .mole.bad svg { animation: bonk .3s; }
 @keyframes bonk { 40% { transform: scaleY(.8) translateY(10%); } }
+
+/* Top 10 and review */
+.top { max-width: 460px; margin: 12px auto; padding: 12px 14px; border: 2px solid #ffd23f; border-radius: 12px; background: var(--surface); }
+.top-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; font-weight: 600; }
+.top-form input { flex: 1 1 140px; font: inherit; font-size: 16px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.top-list { margin: 4px 0 0; padding-left: 1.6em; } .top-list li { padding: 2px 4px; border-radius: 6px; }
+.top-list li span { display: inline-block; min-width: 9em; } .top-list li.me { background: #ffd23f; color: #15203a; }
+.review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 0; text-align: left; }
+@media (max-width: 620px) { .review { grid-template-columns: 1fr; } }
+.rv { border-radius: 12px; padding: 10px 14px; } .rv.ok { background: var(--good-soft); } .rv.no { background: var(--bad-soft); }
+.rv-h { font-family: var(--font-display); font-weight: 800; margin-bottom: 4px; }
+.rv ul { margin: 0; padding-left: 1.1em; font-size: .92rem; } .rv li { margin-bottom: 4px; }
 footer a { color: inherit; }
 footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
 
@@ -227,7 +239,7 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.8rem; }
   <div class="games" id="games"></div>
   <section class="stage" id="stage" aria-live="polite"></section>
 
-  <footer>Words come from the Vocabulary tab (Levels 1 to 7). Hints are short English definitions, synonyms and opposites. Nothing is saved or sent; each computer only remembers which Word Wheel puzzle you reached. Pictures on the Peekaboo Cards: <a href="https://github.com/jdecked/twemoji">Twemoji</a> (© Twitter, Inc. and other contributors, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), put together into funny scenes for this site.</footer>
+  <footer>Words come from the Vocabulary tab (Levels 1 to 7). Hints are short English definitions, synonyms and opposites. Nothing is sent anywhere; each computer only remembers which Word Wheel puzzle you reached and its own top 10 lists. Pictures on the Peekaboo Cards: <a href="https://github.com/jdecked/twemoji">Twemoji</a> (© Twitter, Inc. and other contributors, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), put together into funny scenes for this site.</footer>
 </div>
 
 <script src="/English_Vocabulary/words.js"></script>
@@ -343,7 +355,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-say]
 const PRAISE = ["Brilliant!", "Well done!", "Great job!", "Super!", "Fantastic!", "You got it!", "Nice one!", "Excellent!"];
 const KIND = ["So close! Here is the word:", "Good try! The word was:", "Next time! The word was:"];
 let keyHandler = null;
-document.addEventListener("keydown", e => { if (keyHandler && !e.ctrlKey && !e.metaKey && !e.altKey) keyHandler(e); });
+document.addEventListener("keydown", e => { if (keyHandler && !(e.target.matches && e.target.matches("input, textarea")) && !e.ctrlKey && !e.metaKey && !e.altKey) keyHandler(e); });
 
 /* =================== 1. Mystery Word (6 tries, coloured letters) =================== */
 function mystery() {
@@ -982,7 +994,7 @@ function anagram() {
   const stage = $("#stage"), secs = state.anaTime || 90;
   const words = shuffle(pool().filter(w => plain(w) && w.en.length >= 4 && w.en.length <= 8 && new Set(w.en).size > 2));
   if (!words.length) { stage.innerHTML = `<p class="muted">No words here. Choose another level.</p>`; return; }
-  let idx = -1, W, tiles, typed, solved = 0, skipped = [], running = false;
+  let idx = -1, W, tiles, typed, solved = 0, skipped = [], done = [], running = false;
   stage.innerHTML = `
     <div class="stage-head">
       <div class="row"><span class="label" style="margin:0">Time</span>${timeChips(secs, "at")}</div>
@@ -1011,7 +1023,7 @@ function anagram() {
     if (!running || tiles[i].used) return; tiles[i].used = true; typed.push(i); draw();
     if (typed.length === tiles.length) {
       const g = typed.map(j => tiles[j].ch).join("");
-      if (g === W.en) { solved++; $("#a-score").textContent = `Solved: ${solved}`; flash(true); nextWord(); }
+      if (g === W.en) { solved++; done.push(W); $("#a-score").textContent = `Solved: ${solved}`; flash(true); nextWord(); }
       else { flash(false); setTimeout(() => { if (W && typed.length === tiles.length) { tiles.forEach(t => t.used = false); typed = []; draw(); } }, 500); }
     }
   }
@@ -1026,10 +1038,13 @@ function anagram() {
     nextWord();
     countdown(secs, $("#a-time"), null, () => {
       running = false; $("#a-play").hidden = true;
+      const li = w => `<li><b>${esc(w.en)}</b> <span class="muted">${defText(w.en)}</span></li>`;
       $("#a-end").innerHTML = `<div class="reveal"><div class="w">${solved} word${solved === 1 ? "" : "s"}!</div><div>${solved >= 8 ? pick(PRAISE) : "Good effort!"}</div>
-        ${skipped.length || W ? `<p class="small muted" style="margin:8px 0 0">Words you didn't finish: ${[...skipped, W].map(w => esc(w.en)).join(", ")}</p>` : ""}
-        <button class="btn" style="margin-top:10px" id="a-again">Play again</button></div>`;
+        <button class="btn" style="margin-top:10px" id="a-again">Play again</button></div>
+        <div id="a-top"></div>
+        ${reviewHTML("Words you put together", done.map(li), "Words you skipped or didn't finish", [...skipped, W].map(li))}`;
       $("#a-again").onclick = anagram;
+      topTen($("#a-top"), `ana|${secs}|${lvlKey()}`, `Anagram Race · ${secs} s · ${lvlNames()}`, solved);
     });
   };
   keyHandler = e => {
@@ -1039,12 +1054,44 @@ function anagram() {
   };
 }
 
+/* ---------- Top 10 (kept only on this device) and the review at the end of a game ---------- */
+const lvlNames = () => LEVELS.filter(l => state.levels.includes(l.id)).map(l => l.title).join(" + ");
+const lvlKey = () => state.levels.slice().sort().join("+");
+function topTen(el, key, title, score) {
+  const all = store.get("pt-top", {}); let list = all[key] || [];
+  const fits = score > 0 && (list.length < 10 || score > list[list.length - 1].s);
+  function draw(me) {
+    el.innerHTML = `<div class="top">
+      <div class="label">Top 10 on this device · ${esc(title)}</div>
+      ${fits && !me ? `<form class="top-form" id="top-form"><label for="top-name">You're in the top 10! Your name:</label>
+        <input id="top-name" maxlength="16" autocomplete="off" value="${esc(store.get("pt-nick", ""))}" placeholder="nickname"><button class="btn">Save</button></form>` : ""}
+      ${list.length ? `<ol class="top-list">${list.map(e => `<li class="${e === me ? "me" : ""}"><span>${esc(e.n)}</span><b>${e.s}</b></li>`).join("")}</ol>`
+        : `<p class="small muted" style="margin:4px 0 0">No scores yet. Score more than 0 to get on the list.</p>`}
+    </div>`;
+    const f = $("#top-form", el);
+    if (f) { f.onsubmit = ev => {
+      ev.preventDefault();
+      const n = $("#top-name", el).value.replace(/\s+/g, " ").trim().slice(0, 16) || "Player";
+      const d = new Date(), e = { n, s: score, d: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` };
+      list = list.concat(e).sort((a, b) => b.s - a.s).slice(0, 10);
+      const now = store.get("pt-top", {}); now[key] = list; store.set("pt-top", now); store.set("pt-nick", n);
+      draw(e);
+    }; setTimeout(() => { const i = $("#top-name", el); if (i) i.focus(); }, 50); }
+  }
+  draw(null);
+}
+function reviewHTML(goodTitle, good, badTitle, bad) {
+  const col = (t, items, cls) => `<div class="rv ${cls}"><div class="rv-h">${t} (${items.length})</div>
+    ${items.length ? `<ul>${items.join("")}</ul>` : `<p class="small muted" style="margin:0">None.</p>`}</div>`;
+  return `<div class="review">${col("✓ " + goodTitle, good, "ok")}${col("✗ " + badTitle, bad, "no")}</div>`;
+}
+
 /* =================== 9. True or False (does the meaning match the word? as many as you can) =================== */
 function truefalse() {
   const stage = $("#stage"), secs = state.tfTime || 60;
   const words = shuffle(pool().filter(w => DEF.has(w.en.toLowerCase())));
   if (words.length < 4) { stage.innerHTML = `<p class="muted">No words here. Choose another level.</p>`; return; }
-  let i = -1, cur, right = 0, wrong = [], running = false;
+  let i = -1, cur, right = 0, wrong = [], log = [], running = false;
   stage.innerHTML = `
     <div class="stage-head">
       <div class="row"><span class="label" style="margin:0">Time</span>${timeChips(secs, "tt")}</div>
@@ -1061,12 +1108,12 @@ function truefalse() {
     i = (i + 1) % words.length; const w = words[i], truth = Math.random() < 0.5;
     const near = new Set([...(SAME.get(w.en.toLowerCase()) || []), ...(OPP.get(w.en.toLowerCase()) || [])].map(x => x.toLowerCase()));
     const other = truth ? w : pick(words.filter(x => x !== w && !near.has(x.en.toLowerCase()) && DEF.get(x.en.toLowerCase()) !== DEF.get(w.en.toLowerCase())));
-    cur = { w, truth, def: DEF.get(other.en.toLowerCase()) };
+    cur = { w, truth, other, def: DEF.get(other.en.toLowerCase()) };
     $("#t-card").innerHTML = `<div class="w">${esc(w.en)}</div><div class="d">${esc(cur.def)}</div>`;
   }
   function answer(a) {
     if (!running) return;
-    const ok = a === cur.truth; if (ok) right++; else wrong.push(cur.w);
+    const ok = a === cur.truth; if (ok) right++; else wrong.push(cur.w); log.push(Object.assign({ ok, said: a }, cur));
     $("#t-score").textContent = `Right: ${right}`;
     const card = $("#t-card"); card.classList.remove("ok", "no"); void card.offsetWidth; card.classList.add(ok ? "ok" : "no");
     next();
@@ -1078,10 +1125,14 @@ function truefalse() {
     next();
     countdown(secs, $("#t-time"), null, () => {
       running = false; $("#t-play").hidden = true;
+      const li = x => `<li><b>${esc(x.w.en)}</b>: “${esc(x.def)}” is <b>${x.truth ? "true" : "false"}</b>${x.ok ? "" : ` (you said ${x.said ? "true" : "false"})`}.
+        ${x.truth ? "" : `<br><span class="muted">That meaning is for <b>${esc(x.other.en)}</b>. <b>${esc(x.w.en)}</b> means: ${defText(x.w.en)}</span>`}</li>`;
       $("#t-end").innerHTML = `<div class="reveal"><div class="w">${right} right!</div><div>${right >= 10 ? pick(PRAISE) : "Good effort!"}</div>
-        ${wrong.length ? `<ul class="found" style="text-align:left;margin-top:10px">${wrong.map(w => `<li><b>${esc(w.en)}</b> <span class="muted">${defText(w.en)}</span></li>`).join("")}</ul>` : ""}
-        <button class="btn" style="margin-top:10px" id="t-again">Play again</button></div>`;
+        <button class="btn" style="margin-top:10px" id="t-again">Play again</button></div>
+        <div id="t-top"></div>
+        ${reviewHTML("Right answers", log.filter(x => x.ok).map(li), "Wrong answers", log.filter(x => !x.ok).map(li))}`;
       $("#t-again").onclick = truefalse;
+      topTen($("#t-top"), `tf|${secs}|${lvlKey()}`, `True or False · ${secs} s · ${lvlNames()}`, right);
     });
   };
   keyHandler = e => {
@@ -1154,7 +1205,8 @@ function whack() {
   const gs = GROUPS.map(g => ({ name: g.name, words: g.words.filter(w => w.n <= n) })).filter(g => g.words.length >= 4);
   if (gs.length < 3) { stage.innerHTML = `<p class="muted">Not enough word groups at this level yet. Choose a higher level too.</p>`; return; }
   const A = shuffle(gs).sort((a, b) => b.words.filter(fresh).length - a.words.filter(fresh).length + (Math.random() - 0.5) * 6)[0];
-  const others = gs.filter(g => g.name !== A.name && !clashes(g.name, A.name)).flatMap(g => g.words.filter(w => !A.words.includes(w)));
+  const others = gs.filter(g => g.name !== A.name && !clashes(g.name, A.name)).flatMap(g => g.words.filter(w => !A.words.includes(w)).map(w => ({ w, g: g.name })));
+  const groupOf = new Map(others.map(o => [o.w.en, o.g]));
   let score = 0, hits = new Set(), missed = new Set(), wrong = new Set(), running = false, spawnT = null;
   stage.innerHTML = `
     <div class="stage-head"><div class="hint">Bop only the beavers with <b>${esc(A.name.toLowerCase())}</b>!</div>
@@ -1171,7 +1223,7 @@ function whack() {
     if (!running || !document.body.contains(stage) || !holes[0].isConnected) { stopAll(); return; }
     const free = data.map((d, i) => d ? -1 : i).filter(i => i >= 0);
     if (free.length) {
-      const i = pick(free), good = Math.random() < 0.5 || !others.length, w = good ? pick(A.words) : pick(others);
+      const i = pick(free), good = Math.random() < 0.5 || !others.length, w = good ? pick(A.words) : pick(others).w;
       const stay = Math.max(1100, 2000 - elapsed * 18);
       data[i] = { w, good, whacked: false };
       holes[i].querySelector(".mw").textContent = w.en; holes[i].classList.add("up"); holes[i].tabIndex = 0;
@@ -1198,12 +1250,15 @@ function whack() {
     stopAll(); data.forEach((d, i) => d && down(i));
     const miss = [...missed].filter(w => !hits.has(w));
     $("#m-msg").className = "msg good"; $("#m-msg").textContent = `${score >= 12 ? pick(PRAISE) : "Time's up!"} Your score: ${score}.`;
-    $("#m-end").innerHTML = `<div class="reveal" style="text-align:left">
-      <div><b>${esc(A.name)}:</b> ${A.words.map(w => esc(w.en)).join(", ")}</div>
-      ${miss.length ? `<div class="small" style="margin-top:6px">You missed: ${miss.map(esc).join(", ")}</div>` : ""}
-      ${wrong.size ? `<div class="small" style="margin-top:6px">Not in the group: ${[...wrong].map(esc).join(", ")}</div>` : ""}</div>
-      <button class="btn" id="m-again">Play again</button> <button class="btn ghost" id="m-other">New group</button>`;
+    const li = (en, note) => `<li><b>${esc(en)}</b> <span class="muted">${note}</span></li>`;
+    $("#m-end").innerHTML = `<button class="btn" id="m-again">Play again</button> <button class="btn ghost" id="m-other">New group</button>
+      <div id="m-top" style="text-align:left"></div>
+      <div style="text-align:left">${reviewHTML("You bopped the right beavers", [...hits].map(en => li(en, "")),
+        "Look at these again", [...[...wrong].map(en => li(en, `is not in ${esc(A.name.toLowerCase())}. It is in <i>${esc((groupOf.get(en) || "another group").toLowerCase())}</i>.`)),
+          ...miss.map(en => li(en, `is in ${esc(A.name.toLowerCase())}, but you didn't bop it.`))])}
+      <p class="small muted" style="margin:6px 0 0">All the ${esc(A.name.toLowerCase())}: ${A.words.map(w => esc(w.en)).join(", ")}</p></div>`;
     $("#m-again").onclick = begin; $("#m-other").onclick = whack;
+    topTen($("#m-top"), `bv|${lvlKey()}`, `Bop the Beaver · ${lvlNames()}`, score);
   }
   $("#m-start").onclick = begin;
   keyHandler = null;
