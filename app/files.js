@@ -3,6 +3,8 @@
    If a site gets a new data file, add it to "core" below. Recordings and pictures are found
    automatically from each site's lessons/prompts file, so new lessons need no change here. */
 (function (root) {
+  /* Pictures used on the Playtime Peekaboo Cards (Twemoji files in /Playtime/img/). Add a name here when you add a picture. */
+  var PLAYIMG = ["1f30d", "1f315", "1f319", "1f331", "1f332", "1f333", "1f337", "1f338", "1f339", "1f33c", "1f33f", "1f349", "1f34e", "1f34f", "1f36a", "1f36b", "1f36c", "1f36d", "1f382", "1f383", "1f388", "1f389", "1f3a2", "1f3a4", "1f3ae", "1f3b6", "1f3c3", "1f3d4", "1f3de", "1f3e0", "1f3e1", "1f3f0", "1f400", "1f401", "1f408", "1f409", "1f40a", "1f40b", "1f40c", "1f40d", "1f411", "1f415", "1f417", "1f423", "1f426", "1f427", "1f42b", "1f42d", "1f431", "1f432", "1f433", "1f436", "1f437", "1f438", "1f43a", "1f43b", "1f43b-200d-2744-fe0f", "1f43f", "1f440", "1f451", "1f453", "1f454", "1f457", "1f45e", "1f460", "1f466", "1f467", "1f468-200d-1f33e", "1f468-200d-1f3eb", "1f469", "1f469-200d-1f9b2", "1f471-200d-2640-fe0f", "1f474", "1f475", "1f476", "1f478", "1f487-200d-2640-fe0f", "1f48b", "1f48e", "1f498", "1f4a4", "1f4a6", "1f4a8", "1f4aa", "1f4c5", "1f4cf", "1f4d2", "1f4d6", "1f4ec", "1f4f0", "1f50a", "1f526", "1f55b", "1f576", "1f578", "1f57a", "1f5fa", "1f5fd", "1f602", "1f60b", "1f631", "1f634", "1f635", "1f63e", "1f649", "1f69a", "1f69c", "1f6b2", "1f6c1", "1f6cb", "1f6cc", "1f6cf", "1f922", "1f925", "1f92a", "1f934", "1f937-200d-2642-fe0f", "1f941", "1f955", "1f963", "1f964", "1f969", "1f973", "1f97e", "1f981", "1f984", "1f986", "1f987", "1f992", "1f999", "1f99f", "1f9a2", "1f9c0", "1f9c1", "1f9ca", "1f9cd", "1f9d1-200d-1f680", "1f9d4", "1f9da", "1f9f1", "1f9fa", "1f9fc", "1fa72", "1fa84", "1fa9f", "23f0", "23f1", "2600", "2601", "2615", "26bd", "26c4", "26cf", "2702", "2709", "2728", "2744", "2753", "2764", "2b50"];
   var SITES = [
     { key: "L", name: "Listening",  path: "/English_Listening/",  data: "lessons.js", avg: 0.62,
       core: ["", "lessons.js", "teachers.js"] },
@@ -15,7 +17,7 @@
     { key: "S", name: "Speaking",   path: "/English_Speaking/",   data: "prompts.js", avg: 0.02,
       core: ["", "prompts.js", "teachers.js", "audio/manifest.json"] },
     { key: "W", name: "Playtime",   path: "/Playtime/",
-      core: [""] }
+      core: ["", "fliptiles.js"].concat(PLAYIMG.map(function (f) { return "img/" + f + ".svg"; })) }
   ];
   var HUB = ["/", "/tabs.js", "/manifest.webmanifest", "/app/", "/app/files.js",
              "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png", "/icons/apple-touch-icon.png"];
