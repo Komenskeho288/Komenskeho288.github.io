@@ -5,10 +5,10 @@
 (function () {
   var TABS = [
     { name: "Home",       icon: "🏠", path: "/" },
-    { name: "Listening",  icon: "🎧", path: "/English_Listening/" },
-    { name: "Reading",    icon: "📖", path: "/English_Reading/" },
     { name: "Vocabulary", icon: "🔤", path: "/English_Vocabulary/" },
     { name: "Grammar",    icon: "✏️", path: "/English_Grammar/" },
+    { name: "Reading",    icon: "📖", path: "/English_Reading/" },
+    { name: "Listening",  icon: "🎧", path: "/English_Listening/" },
     { name: "Speaking",   icon: "🎤", path: "/English_Speaking/" },
     { name: "Playtime",   icon: "🧩", path: "/Playtime/" }
   ];
